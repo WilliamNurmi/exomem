@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "generatedAt": "2026-02-21",
+  "notes": "Example query file for Messenger retrieval evaluation. Copy this to local/eval/messenger-retrieval-eval-queries.json and replace placeholders with your own known-answer queries and expected thread_path values.",
+  "queries": [
+    {
+      "id": "example_1_meetup_time",
+      "text": "What time did we agree to meet?",
+      "expectedThreadPaths": ["inbox/example_thread_1"]
+    },
+    {
+      "id": "example_2_account_number",
+      "text": "What was the account number / IBAN mentioned?",
+      "expectedThreadPaths": ["inbox/example_thread_2"]
+    },
+    {
+      "id": "example_3_trip_packing_list",
+      "text": "Packing list for the trip: what items were mentioned?",
+      "expectedThreadPaths": ["inbox/example_thread_3"]
+    },
+    {
+      "id": "neg_1_gibberish",
+      "text": "qwertyuiop asdfghjkl zxcvbnm",
+      "expectedThreadPaths": []
+    },
+    {
+      "id": "neg_2_unrelated",
+      "text": "how to file taxes for a fictional planet",
+      "expectedThreadPaths": []
+    }
+  ]
+}
+

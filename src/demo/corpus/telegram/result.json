@@ -1,0 +1,36 @@
+{
+  "about": "Synthetic Telegram Desktop export for the Exomem demo workspace.",
+  "personal_information": { "first_name": "Robin", "last_name": "Halden" },
+  "chats": {
+    "about": "This page lists all chats from this export.",
+    "list": [
+      {
+        "name": "Book club",
+        "type": "private_group",
+        "id": 4100200300,
+        "messages": [
+          { "id": 1, "type": "service", "date": "2026-06-18T18:00:00", "date_unixtime": "1781798400", "actor": "Priya Natarajan", "action": "create_group", "title": "Book club", "text": "" },
+          { "id": 2, "type": "message", "date": "2026-06-18T18:01:10", "date_unixtime": "1781798470", "from": "Priya Natarajan", "from_id": "user1001", "text": "Moving the book club here so the polls stop getting lost. Thanks for a great Overstory evening everyone." },
+          { "id": 3, "type": "message", "date": "2026-06-18T18:04:31", "date_unixtime": "1781798671", "from": "Maya Lindqvist", "from_id": "user1002", "text": "The chapter where the chestnut tree is photographed every month for decades is going to stay with me." },
+          { "id": 4, "type": "message", "date": "2026-06-18T18:09:55", "date_unixtime": "1781798995", "from": "Robin Halden", "from_id": "user1000", "text": [ "My takeaway: the book makes patience feel like an action. ", { "type": "italic", "text": "The best time to plant a tree was twenty years ago" }, " kept coming up." ] },
+          { "id": 5, "type": "message", "date": "2026-06-20T09:15:02", "date_unixtime": "1781939702", "from": "Priya Natarajan", "from_id": "user1001", "text": "Two candidates for the next one: Braiding Sweetgrass by Robin Wall Kimmerer, or The Dispossessed by Ursula K. Le Guin. Vote by Sunday." },
+          { "id": 6, "type": "message", "date": "2026-06-20T09:22:47", "date_unixtime": "1781940167", "from": "Robin Halden", "from_id": "user1000", "text": "Braiding Sweetgrass. It follows on nicely from the trees, and I want something I can read a chapter at a time." },
+          { "id": 7, "type": "message", "date": "2026-06-20T10:03:12", "date_unixtime": "1781942592", "from": "Maya Lindqvist", "from_id": "user1002", "text": "The Dispossessed for me, but I won't sulk if I lose." },
+          { "id": 8, "type": "message", "date": "2026-06-21T20:40:26", "date_unixtime": "1782067226", "from": "Priya Natarajan", "from_id": "user1001", "text": "Braiding Sweetgrass wins two to one. The Dispossessed goes first in the queue for autumn." },
+          { "id": 9, "type": "message", "date": "2026-06-21T20:44:09", "date_unixtime": "1782067449", "from": "Priya Natarajan", "from_id": "user1001", "text": "Next meeting: Thursday 27 August at 19:00 on video call, since I'm in London until September. Read at least through the Tending Sweetgrass section." },
+          { "id": 10, "type": "message", "date": "2026-06-21T20:51:33", "date_unixtime": "1782067893", "from": "Robin Halden", "from_id": "user1000", "text": "27 August is in my calendar. I'll host the first in-person one after Porto." }
+        ]
+      },
+      {
+        "name": "Priya Natarajan",
+        "type": "personal_chat",
+        "id": 1001,
+        "messages": [
+          { "id": 11, "type": "message", "date": "2026-07-09T08:30:15", "date_unixtime": "1783585815", "from": "Priya Natarajan", "from_id": "user1001", "text": "Which edition of Braiding Sweetgrass did you get? The page numbers in mine don't match Maya's." },
+          { "id": 12, "type": "message", "date": "2026-07-09T08:41:50", "date_unixtime": "1783586510", "from": "Robin Halden", "from_id": "user1000", "text": "The 2020 paperback with the green cover. Let's refer to chapter titles instead of pages in the group." },
+          { "id": 13, "type": "message", "date": "2026-07-09T08:44:02", "date_unixtime": "1783586642", "from": "Priya Natarajan", "from_id": "user1001", "text": "Good idea. Chapter titles it is." }
+        ]
+      }
+    ]
+  }
+}

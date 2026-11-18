@@ -1,0 +1,484 @@
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum ContentModality {
+  TEXT
+  AUDIO
+  IMAGE
+  VIDEO
+  LOCATION
+  MIXED
+}
+
+enum PipelineStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model Source {
+  id          String    @id @default(uuid()) @db.Uuid
+  key         String    @unique @map("key")
+  name        String    @map("name")
+  categoryKey String    @map("category_key")
+  description String?   @map("description")
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt   DateTime? @db.Timestamptz(3) @map("deleted_at")
+
+  importBatches    ImportBatch[]
+  rawItems         RawItem[]
+  personIdentities PersonIdentity[]
+  collections      Collection[]
+  records          Record[]
+  mediaAssets      MediaAsset[]
+
+  @@index([categoryKey])
+  @@map("sources")
+}
+
+model ImportBatch {
+  id            String         @id @default(uuid()) @db.Uuid
+  sourceId      String         @map("source_id") @db.Uuid
+  status        PipelineStatus @map("status")
+  importLabel   String?        @map("import_label")
+  inputPath     String         @map("input_path")
+  inputChecksum String?        @map("input_checksum")
+  startedAt     DateTime?      @db.Timestamptz(3) @map("started_at")
+  completedAt   DateTime?      @db.Timestamptz(3) @map("completed_at")
+  importedAt    DateTime       @default(now()) @db.Timestamptz(3) @map("imported_at")
+  metadata      Json?          @map("metadata")
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3) @map("updated_at")
+
+  source        Source         @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  ingestionRuns IngestionRun[]
+  rawItems      RawItem[]
+
+  @@index([sourceId])
+  @@index([status])
+  @@index([importedAt])
+  @@map("import_batches")
+}
+
+model IngestionRun {
+  id              String         @id @default(uuid()) @db.Uuid
+  importBatchId   String         @map("import_batch_id") @db.Uuid
+  ingesterKey     String         @map("ingester_key")
+  ingesterVersion String         @map("ingester_version")
+  status          PipelineStatus @map("status")
+  startedAt       DateTime       @default(now()) @db.Timestamptz(3) @map("started_at")
+  completedAt     DateTime?      @db.Timestamptz(3) @map("completed_at")
+  config          Json?          @map("config")
+  metrics         Json?          @map("metrics")
+  errorMessage    String?        @map("error_message") @db.Text
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3) @map("updated_at")
+
+  importBatch    ImportBatch     @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  recordVersions RecordVersion[]
+
+  @@index([importBatchId])
+  @@index([status])
+  @@index([startedAt])
+  @@map("ingestion_runs")
+}
+
+model RawItem {
+  id                    String    @id @default(uuid()) @db.Uuid
+  importBatchId         String    @map("import_batch_id") @db.Uuid
+  sourceId              String    @map("source_id") @db.Uuid
+  rawTypeKey            String    @map("raw_type_key")
+  sourcePath            String    @map("source_path")
+  externalId            String?   @map("external_id")
+  sourceTimestamp       DateTime? @db.Timestamptz(3) @map("source_timestamp")
+  timezoneOffsetMinutes Int?      @map("timezone_offset_minutes")
+  payloadJson           Json?     @map("payload_json")
+  textPayload           String?   @map("text_payload") @db.Text
+  filePath              String?   @map("file_path")
+  mimeType              String?   @map("mime_type")
+  fileSizeBytes         Int?      @map("file_size_bytes")
+  sha256                String?   @map("sha256")
+  metadata              Json?     @map("metadata")
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt             DateTime? @db.Timestamptz(3) @map("deleted_at")
+
+  importBatch           ImportBatch            @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  source                Source                 @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  recordVersionRawItems RecordVersionRawItem[]
+
+  @@unique([importBatchId, sourcePath])
+  @@index([sourceId])
+  @@index([externalId])
+  @@index([sourceTimestamp])
+  @@index([rawTypeKey])
+  @@map("raw_items")
+}
+
+model Person {
+  id            String    @id @default(uuid()) @db.Uuid
+  displayName   String?   @map("display_name")
+  isPrimaryUser Boolean   @default(false) @map("is_primary_user")
+  metadata      Json?     @map("metadata")
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt     DateTime? @db.Timestamptz(3) @map("deleted_at")
+
+  personIdentities   PersonIdentity[]
+  collectionMembers  CollectionMember[]
+  authoredRecords    Record[]            @relation("RecordAuthorPerson")
+  recordParticipants RecordParticipant[]
+
+  @@index([displayName])
+  @@map("people")
+}
+
+model PersonIdentity {
+  id          String    @id @default(uuid()) @db.Uuid
+  personId    String    @map("person_id") @db.Uuid
+  sourceId    String    @map("source_id") @db.Uuid
+  externalId  String?   @map("external_id")
+  username    String?   @map("username")
+  displayName String?   @map("display_name")
+  profileUrl  String?   @map("profile_url")
+  metadata    Json?     @map("metadata")
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt   DateTime? @db.Timestamptz(3) @map("deleted_at")
+
+  person             Person              @relation(fields: [personId], references: [id], onDelete: Cascade)
+  source             Source              @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  collectionMembers  CollectionMember[]
+  authoredRecords    Record[]            @relation("RecordAuthorIdentity")
+  recordParticipants RecordParticipant[]
+
+  @@unique([sourceId, externalId])
+  @@index([sourceId, username])
+  @@index([personId])
+  @@map("person_identities")
+}
+
+model Collection {
+  id                 String    @id @default(uuid()) @db.Uuid
+  sourceId           String    @map("source_id") @db.Uuid
+  parentCollectionId String?   @map("parent_collection_id") @db.Uuid
+  collectionTypeKey  String    @map("collection_type_key")
+  externalId         String?   @map("external_id")
+  externalPath       String?   @map("external_path")
+  title              String?   @map("title")
+  isPending          Boolean?  @map("is_pending")
+  isStillParticipant Boolean?  @map("is_still_participant")
+  metadata           Json?     @map("metadata")
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt          DateTime? @db.Timestamptz(3) @map("deleted_at")
+
+  source           Source             @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  parentCollection Collection?        @relation("CollectionHierarchy", fields: [parentCollectionId], references: [id], onDelete: SetNull)
+  childCollections Collection[]       @relation("CollectionHierarchy")
+  members          CollectionMember[]
+  records          Record[]
+
+  @@index([sourceId, collectionTypeKey])
+  @@index([parentCollectionId])
+  @@unique([sourceId, collectionTypeKey, externalId])
+  @@map("collections")
+}
+
+model CollectionMember {
+  id               String    @id @default(uuid()) @db.Uuid
+  collectionId     String    @map("collection_id") @db.Uuid
+  personId         String    @map("person_id") @db.Uuid
+  personIdentityId String?   @map("person_identity_id") @db.Uuid
+  roleKey          String    @map("role_key")
+  joinedAt         DateTime? @db.Timestamptz(3) @map("joined_at")
+  leftAt           DateTime? @db.Timestamptz(3) @map("left_at")
+  metadata         Json?     @map("metadata")
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+
+  collection     Collection      @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  person         Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personIdentity PersonIdentity? @relation(fields: [personIdentityId], references: [id], onDelete: SetNull)
+
+  @@unique([collectionId, personId, roleKey])
+  @@index([personId, roleKey])
+  @@map("collection_members")
+}
+
+model Record {
+  id               String          @id @default(uuid()) @db.Uuid
+  sourceId         String          @map("source_id") @db.Uuid
+  collectionId     String?         @map("collection_id") @db.Uuid
+  recordTypeKey    String          @map("record_type_key")
+  modality         ContentModality @map("modality")
+  externalId       String?         @map("external_id")
+  authorPersonId   String?         @map("author_person_id") @db.Uuid
+  authorIdentityId String?         @map("author_identity_id") @db.Uuid
+  occurredAt       DateTime?       @db.Timestamptz(3) @map("occurred_at")
+  sourceOrderKey   String?         @map("source_order_key")
+  metadata         Json?           @map("metadata")
+  currentVersionId String?         @unique @map("current_version_id") @db.Uuid
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt        DateTime        @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt        DateTime?       @db.Timestamptz(3) @map("deleted_at")
+
+  source         Source              @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  collection     Collection?         @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  authorPerson   Person?             @relation("RecordAuthorPerson", fields: [authorPersonId], references: [id], onDelete: SetNull)
+  authorIdentity PersonIdentity?     @relation("RecordAuthorIdentity", fields: [authorIdentityId], references: [id], onDelete: SetNull)
+  currentVersion RecordVersion?      @relation("RecordCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions       RecordVersion[]     @relation("RecordVersions")
+  participants   RecordParticipant[]
+  relationsFrom  RecordRelation[]    @relation("RecordRelationsFrom")
+  relationsTo    RecordRelation[]    @relation("RecordRelationsTo")
+
+  @@index([occurredAt])
+  @@index([sourceId, occurredAt])
+  @@index([collectionId, occurredAt])
+  @@index([collectionId, occurredAt, sourceOrderKey])
+  @@index([recordTypeKey])
+  @@index([authorPersonId, occurredAt])
+  @@index([modality])
+  @@unique([sourceId, recordTypeKey, externalId])
+  @@map("records")
+}
+
+model RecordParticipant {
+  id               String   @id @default(uuid()) @db.Uuid
+  recordId         String   @map("record_id") @db.Uuid
+  personId         String   @map("person_id") @db.Uuid
+  personIdentityId String?  @map("person_identity_id") @db.Uuid
+  roleKey          String   @map("role_key")
+  metadata         Json?    @map("metadata")
+  createdAt        DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3) @map("updated_at")
+
+  record         Record          @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  person         Person          @relation(fields: [personId], references: [id], onDelete: Cascade)
+  personIdentity PersonIdentity? @relation(fields: [personIdentityId], references: [id], onDelete: SetNull)
+
+  @@unique([recordId, personId, roleKey])
+  @@index([personId, roleKey])
+  @@index([personIdentityId])
+  @@map("record_participants")
+}
+
+model RecordVersion {
+  id                    String    @id @default(uuid()) @db.Uuid
+  recordId              String    @map("record_id") @db.Uuid
+  version               Int       @map("version")
+  ingestionRunId        String?   @map("ingestion_run_id") @db.Uuid
+  title                 String?   @map("title")
+  bodyText              String?   @map("body_text") @db.Text
+  languageCode          String?   @map("language_code")
+  startAt               DateTime? @db.Timestamptz(3) @map("start_at")
+  endAt                 DateTime? @db.Timestamptz(3) @map("end_at")
+  durationMs            Int?      @map("duration_ms")
+  localTimezone         String?   @map("local_timezone")
+  localUtcOffsetMinutes Int?      @map("local_utc_offset_minutes")
+  metadata              Json?     @map("metadata")
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
+
+  record                Record                 @relation("RecordVersions", fields: [recordId], references: [id], onDelete: Cascade)
+  currentForRecord      Record?                @relation("RecordCurrentVersion")
+  ingestionRun          IngestionRun?          @relation(fields: [ingestionRunId], references: [id], onDelete: SetNull)
+  recordVersionRawItems RecordVersionRawItem[]
+  assets                RecordVersionAsset[]
+  locations             RecordLocation[]
+  textChunks            TextChunk[]
+  textChunkSources      TextChunkSource[]
+
+  @@unique([recordId, version])
+  @@index([ingestionRunId])
+  @@index([startAt])
+  @@index([endAt])
+  @@map("record_versions")
+}
+
+model RecordVersionRawItem {
+  id                String   @id @default(uuid()) @db.Uuid
+  recordVersionId   String   @map("record_version_id") @db.Uuid
+  rawItemId         String   @map("raw_item_id") @db.Uuid
+  derivationTypeKey String   @map("derivation_type_key")
+  createdAt         DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  recordVersion RecordVersion @relation(fields: [recordVersionId], references: [id], onDelete: Cascade)
+  rawItem       RawItem       @relation(fields: [rawItemId], references: [id], onDelete: Cascade)
+
+  @@unique([recordVersionId, rawItemId])
+  @@index([rawItemId])
+  @@map("record_version_raw_items")
+}
+
+model RecordRelation {
+  id              String   @id @default(uuid()) @db.Uuid
+  fromRecordId    String   @map("from_record_id") @db.Uuid
+  toRecordId      String   @map("to_record_id") @db.Uuid
+  relationTypeKey String   @map("relation_type_key")
+  metadata        Json?    @map("metadata")
+  createdAt       DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  fromRecord Record @relation("RecordRelationsFrom", fields: [fromRecordId], references: [id], onDelete: Cascade)
+  toRecord   Record @relation("RecordRelationsTo", fields: [toRecordId], references: [id], onDelete: Cascade)
+
+  @@unique([fromRecordId, toRecordId, relationTypeKey])
+  @@index([fromRecordId, relationTypeKey])
+  @@index([toRecordId, relationTypeKey])
+  @@index([toRecordId])
+  @@index([relationTypeKey])
+  @@map("record_relations")
+}
+
+model MediaAsset {
+  id            String          @id @default(uuid()) @db.Uuid
+  sourceId      String          @map("source_id") @db.Uuid
+  externalId    String?         @map("external_id")
+  modality      ContentModality @map("modality")
+  mimeType      String?         @map("mime_type")
+  storagePath   String          @map("storage_path")
+  sha256        String?         @map("sha256")
+  fileSizeBytes Int?            @map("file_size_bytes")
+  durationMs    Int?            @map("duration_ms")
+  width         Int?            @map("width")
+  height        Int?            @map("height")
+  metadata      Json?           @map("metadata")
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3) @map("updated_at")
+  deletedAt     DateTime?       @db.Timestamptz(3) @map("deleted_at")
+
+  source        Source               @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+  versionAssets RecordVersionAsset[]
+
+  @@unique([sourceId, storagePath])
+  @@index([sha256])
+  @@index([modality])
+  @@index([mimeType])
+  @@map("media_assets")
+}
+
+model RecordVersionAsset {
+  id              String   @id @default(uuid()) @db.Uuid
+  recordVersionId String   @map("record_version_id") @db.Uuid
+  mediaAssetId    String   @map("media_asset_id") @db.Uuid
+  roleKey         String   @map("role_key")
+  sortOrder       Int      @default(0) @map("sort_order")
+  metadata        Json?    @map("metadata")
+  createdAt       DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  recordVersion RecordVersion @relation(fields: [recordVersionId], references: [id], onDelete: Cascade)
+  mediaAsset    MediaAsset    @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([recordVersionId, mediaAssetId, roleKey])
+  @@index([mediaAssetId])
+  @@index([roleKey])
+  @@map("record_version_assets")
+}
+
+model RecordLocation {
+  id                       String    @id @default(uuid()) @db.Uuid
+  recordVersionId          String    @map("record_version_id") @db.Uuid
+  sequence                 Int       @map("sequence")
+  latitude                 Float     @map("latitude")
+  longitude                Float     @map("longitude")
+  horizontalAccuracyMeters Float?    @map("horizontal_accuracy_meters")
+  verticalAccuracyMeters   Float?    @map("vertical_accuracy_meters")
+  speedMetersPerSecond     Float?    @map("speed_meters_per_second")
+  altitudeMeters           Float?    @map("altitude_meters")
+  capturedAt               DateTime? @db.Timestamptz(3) @map("captured_at")
+  metadata                 Json?     @map("metadata")
+  createdAt                DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  recordVersion RecordVersion @relation(fields: [recordVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([recordVersionId, sequence])
+  @@index([capturedAt])
+  @@index([latitude, longitude])
+  @@map("record_locations")
+}
+
+model TextChunk {
+  id              String   @id @default(uuid()) @db.Uuid
+  recordVersionId String   @map("record_version_id") @db.Uuid
+  chunkTypeKey    String   @map("chunk_type_key")
+  profileKey      String   @map("profile_key")
+  chunkingVersion String   @map("chunking_version")
+  chunkIndex      Int      @map("chunk_index")
+  windowGroupKey  String?  @map("window_group_key")
+  windowGroupOrder Int?    @map("window_group_order")
+  isBoilerplate   Boolean  @default(false) @map("is_boilerplate")
+  text            String   @map("text") @db.Text
+  tokenCount      Int?     @map("token_count")
+  charStart       Int?     @map("char_start")
+  charEnd         Int?     @map("char_end")
+  startMs         BigInt?  @map("start_ms") @db.BigInt
+  endMs           BigInt?  @map("end_ms") @db.BigInt
+  metadata        Json?    @map("metadata")
+  createdAt       DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  recordVersion RecordVersion      @relation(fields: [recordVersionId], references: [id], onDelete: Cascade)
+  embeddings    ChunkEmbedding[]
+  sources       TextChunkSource[]
+
+  @@index([recordVersionId])
+  @@index([chunkTypeKey])
+  @@index([profileKey])
+  @@index([chunkTypeKey, profileKey, isBoilerplate])
+  @@index([tokenCount])
+  @@index([recordVersionId, chunkTypeKey, profileKey, windowGroupOrder, chunkIndex])
+  @@unique([recordVersionId, chunkTypeKey, profileKey, chunkIndex])
+  @@map("text_chunks")
+}
+
+model TextChunkSource {
+  id                    String   @id @default(uuid()) @db.Uuid
+  textChunkId           String   @map("text_chunk_id") @db.Uuid
+  sourceRecordVersionId String   @map("source_record_version_id") @db.Uuid
+  sourceUnitKey         String   @map("source_unit_key")
+  sourceUnitIndex       Int      @map("source_unit_index")
+  charStart             Int?     @map("char_start")
+  charEnd               Int?     @map("char_end")
+  startMs               BigInt?  @map("start_ms") @db.BigInt
+  endMs                 BigInt?  @map("end_ms") @db.BigInt
+  metadata              Json?    @map("metadata")
+  createdAt             DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  textChunk           TextChunk     @relation(fields: [textChunkId], references: [id], onDelete: Cascade)
+  sourceRecordVersion RecordVersion @relation(fields: [sourceRecordVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([textChunkId, sourceRecordVersionId, sourceUnitKey])
+  @@index([sourceRecordVersionId])
+  @@index([textChunkId, sourceUnitIndex])
+  @@map("text_chunk_sources")
+}
+
+model ChunkEmbedding {
+  id          String                @id @default(uuid()) @db.Uuid
+  textChunkId String                @map("text_chunk_id") @db.Uuid
+  modelKey    String                @map("model_key")
+  dimensions  Int                   @map("dimensions")
+  chunkTypeKey String               @map("chunk_type_key")
+  profileKey  String                @map("profile_key")
+  embedding   Unsupported("halfvec") @map("embedding")
+  metadata    Json?                 @map("metadata")
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  textChunk TextChunk @relation(fields: [textChunkId], references: [id], onDelete: Cascade)
+
+  @@unique([textChunkId, modelKey])
+  @@index([modelKey, dimensions])
+  @@index([chunkTypeKey])
+  @@index([profileKey])
+  @@index([modelKey, dimensions, chunkTypeKey, profileKey])
+  @@map("chunk_embeddings")
+}

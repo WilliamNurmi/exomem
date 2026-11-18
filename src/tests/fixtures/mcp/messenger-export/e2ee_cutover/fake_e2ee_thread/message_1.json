@@ -1,0 +1,27 @@
+{
+  "title": "Private Channel",
+  "is_still_participant": true,
+  "thread_path": "e2ee_cutover/fake_e2ee_thread_100000000003",
+  "participants": [{ "name": "Winnie" }, { "name": "Alex Example" }],
+  "magic_words": [],
+  "messages": [
+    {
+      "sender_name": "Alex Example",
+      "timestamp_ms": 1735516800000,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false,
+      "missed": true,
+      "call_duration": 0
+    },
+    {
+      "sender_name": "Winnie",
+      "timestamp_ms": 1735516500000,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false,
+      "share": {
+        "link": "https://example.com/post/42",
+        "share_text": "This article mirrors our experiment result"
+      }
+    }
+  ]
+}

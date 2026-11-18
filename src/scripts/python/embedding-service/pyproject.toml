@@ -1,0 +1,25 @@
+[project]
+name = "exomem-embedding-service"
+version = "0.1.0"
+description = "OpenAI-compatible embedding service for Exomem"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "fastapi==0.129.0",
+  "uvicorn[standard]==0.41.0",
+  "sentence-transformers==3.4.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "ruff==0.15.2",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff.lint.per-file-ignores]
+# run.py must call _deny_window_server_connections() before the app/torch
+# imports below it (WindowServer-deny preamble), so those imports are
+# intentionally not at the top of the file.
+"run.py" = ["E402"]

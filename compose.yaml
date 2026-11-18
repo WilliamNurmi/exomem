@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+      EXOMEM_DB_ROLE: ${EXOMEM_COMPOSE_POSTGRES_ROLE:-exomem}
+      EXOMEM_DB_NAME: ${EXOMEM_COMPOSE_POSTGRES_DATABASE:-exomem}
+      EXOMEM_SHADOW_DB_NAME: ${EXOMEM_COMPOSE_POSTGRES_SHADOW_DATABASE:-exomem_shadow}
+    ports:
+      - 127.0.0.1:${EXOMEM_COMPOSE_POSTGRES_PORT:-55432}:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${EXOMEM_COMPOSE_POSTGRES_ROLE:-exomem} -d ${EXOMEM_COMPOSE_POSTGRES_DATABASE:-exomem} -h 127.0.0.1 -p 5432
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  embeddings-cpu:
+    build:
+      context: .
+      dockerfile: docker/embedding-service.Dockerfile
+    profiles:
+      - embeddings-cpu
+    restart: unless-stopped
+    environment:
+      EXOMEM_EMBEDDINGS_ENDPOINT: http://0.0.0.0:8000/v1/embeddings
+      RERANK_ENDPOINT: http://0.0.0.0:8000/v1/rerank
+      RERANK_ENABLED: "true"
+      EMBEDDING_DEVICE: cpu
+      EMBEDDING_DTYPE: fp32
+      HF_HOME: /models/hf
+      TRANSFORMERS_CACHE: /models/hf
+    ports:
+      - 127.0.0.1:${EXOMEM_COMPOSE_EMBEDDINGS_PORT:-8010}:8000
+    volumes:
+      - embeddings_model_cache:/models/hf
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/healthz", timeout=5)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres_data:
+  embeddings_model_cache:

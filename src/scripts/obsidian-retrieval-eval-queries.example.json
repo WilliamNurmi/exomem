@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-06",
+  "notes": "Example query file for Obsidian retrieval evaluation. Copy to local/eval/obsidian-retrieval-eval-queries.json and replace with known-answer queries against your own vault. expectedExternalIds are vault-relative note paths WITHOUT the .md extension; an empty list marks a negative-control query.",
+  "searchQueries": [
+    {
+      "id": "title_example_book",
+      "category": "exact_title",
+      "text": "Example Book Title",
+      "expectedExternalIds": ["Books/Example Book Title"]
+    },
+    {
+      "id": "alias_example",
+      "category": "alias",
+      "text": "example alias",
+      "expectedExternalIds": ["Concepts/Example Concept"],
+      "notes": "Query text is a frontmatter alias of the expected note."
+    },
+    {
+      "id": "phrase_example",
+      "category": "exact_phrase",
+      "text": "a distinctive verbatim phrase copied from one note body",
+      "expectedExternalIds": ["Projects/Example Project"]
+    },
+    {
+      "id": "daily_example",
+      "category": "daily_date",
+      "text": "what did I write down that day",
+      "filter": {
+        "sourceKeys": ["obsidian"],
+        "occurredAt": { "gte": "2026-01-01", "lte": "2026-01-01" }
+      },
+      "expectedExternalIds": ["Daily/2026-01-01"],
+      "notes": "Date-only bounds are interpreted in the configured home timezone."
+    },
+    {
+      "id": "semantic_example",
+      "category": "semantic_hard",
+      "text": "that book about how trees share nutrients through fungal networks",
+      "queryInstruction": "Retrieve the personal book note that answers the question from a Markdown note vault.",
+      "expectedExternalIds": ["Books/Example Forest Book"]
+    },
+    {
+      "id": "neg_example",
+      "category": "negative",
+      "text": "quarterly earnings call transcript for a company never mentioned",
+      "expectedExternalIds": []
+    }
+  ],
+  "lookupChecks": [
+    {
+      "id": "lookup_plain_external_id",
+      "sourceKey": "obsidian",
+      "recordTypeKey": "note_page",
+      "externalId": "Books/Example Book Title",
+      "expectExternalId": "Books/Example Book Title"
+    },
+    {
+      "id": "lookup_with_md_suffix",
+      "sourceKey": "obsidian",
+      "recordTypeKey": "note_page",
+      "externalId": "Books/Example Book Title.md",
+      "expectExternalId": "Books/Example Book Title",
+      "notes": "Raw source_path form (with .md) should resolve to the same record."
+    }
+  ],
+  "renderChecks": [
+    {
+      "id": "render_nested_outline",
+      "sourceKey": "obsidian",
+      "recordTypeKey": "note_page",
+      "externalId": "Projects/Example Project",
+      "textView": "rendered",
+      "mustContainLines": ["  - a nested child bullet rendered with two-space indentation"]
+    }
+  ]
+}

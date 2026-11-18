@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "recording": {
+    "externalKey": "2026-05-04/07-02-11",
+    "dateFolder": "2026-05-04",
+    "basename": "07-02-11.m4a",
+    "sourcePath": "/Users/tester/Recordings/2026-05-04/07-02-11.m4a",
+    "recordedAt": {
+      "source": "file_mtime",
+      "containerCreationTimeUtc": null,
+      "folderFilenameLocal": null,
+      "fileMtimeUtc": "2026-05-04T04:03:00.000Z"
+    },
+    "durationSec": 4.8,
+    "sampleRate": null,
+    "channels": null,
+    "mimeType": "audio/mp4",
+    "fileSizeBytes": null,
+    "language": "fi"
+  },
+  "pipeline": {
+    "engine": "faster-whisper",
+    "asrModel": "Finnish-NLP/whisper-large-finnish-v3-ct2",
+    "diarizer": null,
+    "exporterVersion": "transcriber_artifact_v2",
+    "runId": 103,
+    "runCompletedAt": "2026-05-04T05:30:00.000Z",
+    "runtimeMs": 2140,
+    "lid": {
+      "language": "fi",
+      "probability": 0.88,
+      "probeModel": "tiny",
+      "confirmModel": "large-v3"
+    },
+    "speakerIdentity": null,
+    "exportedAt": "2026-05-04T05:31:00.000Z"
+  },
+  "speakers": [],
+  "utterances": [
+    {
+      "index": 0,
+      "speakerKey": null,
+      "startMs": 0,
+      "endMs": 4800,
+      "text": "Muista ostaa maitoa ja varaa hammaslääkäriaika."
+    }
+  ]
+}

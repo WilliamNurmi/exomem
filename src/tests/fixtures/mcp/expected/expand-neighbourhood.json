@@ -1,0 +1,11 @@
+{
+  "focus": "note_block",
+  "outline": {
+    "ancestors": 2,
+    "children": 0
+  },
+  "links": {
+    "outgoing": 0,
+    "incoming": 1
+  }
+}

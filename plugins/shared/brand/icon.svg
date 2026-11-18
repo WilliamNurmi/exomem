@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Exomemory</title>
+  <rect width="1024" height="1024" rx="224" fill="#1E2B45"/>
+  <path d="M 729.5 471.3 A 250 250 0 1 1 552.7 294.5" fill="none" stroke="#F4EBDD" stroke-width="80" stroke-linecap="round"/>
+  <circle cx="488" cy="536" r="84" fill="#F2A65A"/>
+  <circle cx="756.7" cy="267.3" r="56" fill="#F2A65A"/>
+</svg>

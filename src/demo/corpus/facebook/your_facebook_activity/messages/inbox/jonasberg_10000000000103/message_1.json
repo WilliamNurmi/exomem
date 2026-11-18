@@ -1,0 +1,86 @@
+{
+  "participants": [
+    {
+      "name": "Jonas Berg"
+    },
+    {
+      "name": "Robin Halden"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1776925320000,
+      "content": "Retro on Tuesday at 10:00. I'll bring cinnamon buns.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1776925200000,
+      "content": "Huge. Let's write a short retro next week. What went well was the boring queue choice.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1776924300000,
+      "content": "Kestrel is live! Zero failed events overnight. The dashboard shows data from 40 seconds ago instead of yesterday.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1772446320000,
+      "content": "April 22 works. Feature freeze on April 1, bug fixes only after that.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1772445600000,
+      "content": "Launch date proposal: April 22. That gives us a week after your Lisbon trip.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1770821280000,
+      "content": "Great. Let's make retries idempotent with a unique constraint on the event id instead of clever dedup code.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1770820200000,
+      "content": "Prototype works. Latency from event to dashboard is under 30 seconds. Retry logic needs work.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1768812240000,
+      "content": "Agreed, pg-boss or similar. I'll prototype it this week.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1768812000000,
+      "content": "Queue. The nightly job is why the dashboard is always a day stale. I'd start with a Postgres-backed queue so we add no new infrastructure.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1768810500000,
+      "content": "Kestrel kickoff notes are in the shared doc. The main open question: do we keep the nightly cron import or move to an event queue?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Jonas Berg",
+  "is_still_participant": true,
+  "thread_path": "inbox/jonasberg_10000000000103",
+  "magic_words": []
+}

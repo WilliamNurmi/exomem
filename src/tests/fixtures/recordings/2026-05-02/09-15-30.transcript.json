@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "recording": {
+    "externalKey": "2026-05-02/09-15-30",
+    "dateFolder": "2026-05-02",
+    "basename": "09-15-30.m4a",
+    "sourcePath": "/Users/tester/Recordings/2026-05-02/09-15-30.m4a",
+    "recordedAt": {
+      "source": "container_creation_time",
+      "containerCreationTimeUtc": "2026-05-02T06:15:30.000Z",
+      "folderFilenameLocal": "2026-05-02T09:15:30",
+      "fileMtimeUtc": "2026-05-02T06:17:12.000Z"
+    },
+    "durationSec": 95.2,
+    "sampleRate": 48000,
+    "channels": 1,
+    "mimeType": "audio/mp4",
+    "fileSizeBytes": 762134,
+    "language": "en"
+  },
+  "pipeline": {
+    "engine": "faster-whisper",
+    "asrModel": "large-v3",
+    "diarizer": "pyannote",
+    "exporterVersion": "transcriber_artifact_v2",
+    "runId": 101,
+    "runCompletedAt": "2026-05-02T10:00:00.000Z",
+    "runtimeMs": 18234,
+    "lid": {
+      "language": "en",
+      "probability": 0.94,
+      "probeModel": "tiny",
+      "confirmModel": "large-v3"
+    },
+    "speakerIdentity": {
+      "embeddingModel": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "matchThreshold": 0.55
+    },
+    "exportedAt": "2026-05-02T10:05:00.000Z"
+  },
+  "speakers": [
+    {
+      "key": "S1",
+      "label": "S1",
+      "globalSpeakerId": 1,
+      "globalLabel": "S1",
+      "name": "Sam Sample",
+      "matchSimilarity": 0.86,
+      "matchMethod": "auto"
+    }
+  ],
+  "utterances": [
+    {
+      "index": 0,
+      "speakerKey": "S1",
+      "startMs": 0,
+      "endMs": 14200,
+      "text": "Quick thought about the greenhouse sensor project before I forget it on the way to the office."
+    },
+    {
+      "index": 1,
+      "speakerKey": "S1",
+      "startMs": 14600,
+      "endMs": 41800,
+      "text": "The humidity readings drift after about two weeks and I suspect the cheap capacitive sensors saturate, so the fix is probably a weekly dry-air recalibration cycle rather than replacing the hardware."
+    },
+    {
+      "index": 2,
+      "speakerKey": "S1",
+      "startMs": 42500,
+      "endMs": 68900,
+      "text": "Also worth testing whether the readings stabilise if I move the sensor away from the irrigation nozzle, because the drift always starts after a watering cycle and that cannot be a coincidence."
+    },
+    {
+      "index": 3,
+      "speakerKey": "S1",
+      "startMs": 69400,
+      "endMs": 95200,
+      "text": "Remember to write this up in the garden journal and order the reference hygrometer so there is a ground truth to calibrate against next month."
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "participants": [
+    {
+      "name": "Maya Lindqvist"
+    },
+    {
+      "name": "Robin Halden"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1776365700000,
+      "content": "Porto, but in September so it isn't raining every day.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1776365520000,
+      "content": "Same. Next year Porto?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1776365100000,
+      "content": "Back home. That custard tart place in Belem was worth the queue. Already miss the terrace.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1775029260000,
+      "content": "It went well! The train story landed, the demo worked first time, and someone from the audience asked how we handle deletes in a CRDT, which I fumbled a bit. Writing up a better answer.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1775028600000,
+      "content": "How did the talk go?? Did the demo behave?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1774037520000,
+      "content": "Also open with the story about losing your notes on the night train. People remember stories, not CRDTs.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1774037400000,
+      "content": "Thank you, that's exactly what I needed. I'll split slide 14 into two and run the demo twice more this week.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1774036920000,
+      "content": "Rehearsal feedback since you asked: the local-first talk is strong but slide 14 with the sync diagram is too dense. And you rushed the demo. Breathe before the conflict-resolution part.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1770290100000,
+      "content": "Booked! Confirmation is in your email. The deposit was 240 EUR.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1770190800000,
+      "content": "Book it. I'll cover the deposit and we split the rest four ways.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1770188700000,
+      "content": "Fine, you win, Principe Real. I found a flat on Rua da Escola Politecnica with a small terrace, four bedrooms, 162 EUR a night.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1770143460000,
+      "content": "Alfama is lovely but steep with luggage. What about Principe Real? Quieter, near the botanical garden, and still walkable to Bairro Alto.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1770142920000,
+      "content": "April 10-14 works! I'll ask Jonas and Priya too. Neighbourhood preference? I vote Alfama, close to the viewpoints.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1770142800000,
+      "content": "I'm in. Easter week is bad for me because of the Kestrel launch prep, but April 10-14 could work.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1770142320000,
+      "content": "Okay I'm serious about Lisbon this spring. Are you in? I was thinking the week after Easter.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Maya Lindqvist",
+  "is_still_participant": true,
+  "thread_path": "inbox/mayalindqvist_10000000000101",
+  "magic_words": []
+}

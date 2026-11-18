@@ -1,0 +1,1144 @@
+{
+  "version": 1,
+  "sharedParameters": {
+    "embeddingModelName": {
+      "type": "string",
+      "envVars": ["EMBEDDING_MODEL_NAME"],
+      "default": "microsoft/harrier-oss-v1-0.6b",
+      "description": "Embedding model name shared by ingest and embedding service."
+    },
+    "embeddingBatchSize": {
+      "type": "number",
+      "envVars": ["EMBEDDING_BATCH_SIZE"],
+      "default": 4,
+      "description": "Embedding batch size shared by ingest and embedding service."
+    }
+  },
+  "targets": {
+    "workspace_env": {
+      "name": "Workspace environment",
+      "description": "Infrastructure/workspace environment variables consumed by Prisma, setup scripts, and path wiring.",
+      "parameters": [
+        {
+          "key": "setupMode",
+          "type": "enum",
+          "envVars": ["EXOMEM_SETUP_MODE"],
+          "enumValues": ["compose-local", "host-dev"],
+          "default": "host-dev",
+          "description": "Explicit workspace setup mode used by setup, stack, and worktree guardrails."
+        },
+        {
+          "key": "databaseUrl",
+          "type": "string",
+          "envVars": ["DATABASE_URL"],
+          "default": "postgresql://exomem@localhost:5432/exomem",
+          "description": "Primary PostgreSQL connection URL for app + Prisma."
+        },
+        {
+          "key": "shadowDatabaseUrl",
+          "type": "string",
+          "envVars": ["SHADOW_DATABASE_URL"],
+          "default": "postgresql://exomem@localhost:5432/exomem_shadow",
+          "description": "Prisma shadow database connection URL."
+        },
+        {
+          "key": "dataDir",
+          "type": "string",
+          "envVars": ["DATA_DIR"],
+          "default": "./data",
+          "description": "Root data directory used by ingestion scripts."
+        },
+        {
+          "key": "stackEmbeddingsCpu",
+          "type": "boolean",
+          "envVars": ["EXOMEM_STACK_EMBEDDINGS_CPU"],
+          "default": false,
+          "description": "When true, compose-local stack commands also start the optional CPU embeddings service."
+        }
+      ]
+    },
+    "messenger_ingest": {
+      "name": "Messenger ingest",
+      "description": "Configuration parameters for src/scripts/ingest-facebook-messenger.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/facebook",
+          "defaultExpression": "$DATA_DIR/facebook",
+          "description": "Directory containing Facebook export zip files.",
+          "helpDefault": "$DATA_DIR/facebook | data/facebook"
+        },
+        {
+          "key": "importLabel",
+          "cliFlag": "import-label",
+          "type": "string",
+          "description": "Optional import batch label."
+        },
+        {
+          "key": "chatFormat",
+          "cliFlag": "chat-format",
+          "type": "enum",
+          "enumValues": ["facebook_messenger", "whatsapp", "telegram", "apple_messages"],
+          "default": "facebook_messenger",
+          "description": "Export format to read. The other formats use --source-dir as the export file or folder (default $DATA_DIR/<source folder>) and are stored under their own source.",
+          "helpDefault": "facebook_messenger"
+        },
+        {
+          "key": "chatLocalTimezone",
+          "cliFlag": "chat-local-timezone",
+          "type": "string",
+          "default": "local",
+          "description": "Timezone of the wall-clock times in WhatsApp chat exports; local resolves from the runtime environment.",
+          "helpDefault": "local"
+        },
+        {
+          "key": "messengerMetadataArchivePath",
+          "cliFlag": "metadata-archive-path",
+          "type": "string",
+          "description": "Explicit Messenger metadata zip archive path when multiple candidates exist in the source directory."
+        },
+        {
+          "key": "threadLimit",
+          "cliFlag": "thread-limit",
+          "type": "number",
+          "description": "Limit number of threads for iterative/dev runs."
+        },
+        {
+          "key": "threadPathPrefix",
+          "cliFlag": "thread-path-prefix",
+          "type": "string",
+          "description": "Only process scoped threads whose thread_path starts with this prefix."
+        },
+        {
+          "key": "threadPathStartAt",
+          "cliFlag": "thread-path-start-at",
+          "type": "string",
+          "description": "Only process scoped threads whose thread_path is lexicographically >= this value (useful for resuming)."
+        },
+        {
+          "key": "maxMessagesPerThread",
+          "cliFlag": "max-messages-per-thread",
+          "type": "number",
+          "description": "Limit number of messages processed per thread (oldest-first) for iterative/dev runs."
+        },
+        {
+          "key": "primaryUserName",
+          "cliFlag": "primary-user-name",
+          "type": "string",
+          "envVars": ["EXOMEM_PRIMARY_USER_NAME"],
+          "description": "Mark matching person as primary user.",
+          "helpDefault": "$EXOMEM_PRIMARY_USER_NAME"
+        },
+        {
+          "key": "batchSize",
+          "cliFlag": "batch-size",
+          "type": "number",
+          "default": 250,
+          "description": "createMany/raw insertion batch size.",
+          "helpDefault": "250"
+        },
+        {
+          "key": "chunkRefreshMode",
+          "cliFlag": "chunk-refresh-mode",
+          "type": "enum",
+          "enumValues": ["changed", "all"],
+          "default": "changed",
+          "description": "Chunk sync scope for repeat runs: changed rebuilds and re-embeds only owners whose chunk set drifted; all forces a full chunk rebuild.",
+          "notes": "runs are incremental by default; use all after chunking/profile changes without version bumps",
+          "helpDefault": "changed"
+        },
+        {
+          "key": "embeddingBackendType",
+          "cliFlag": "embedding-backend-type",
+          "type": "enum",
+          "enumValues": ["openai_compatible", "deterministic"],
+          "default": "openai_compatible",
+          "description": "Embedding backend type.",
+          "helpDefault": "openai_compatible",
+          "testOnly": true,
+          "notes": "deterministic backend is test-only and not intended for semantic retrieval quality"
+        },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        {
+          "key": "embeddingDimensions",
+          "cliFlag": "embedding-dimensions",
+          "type": "number",
+          "envVars": ["EMBEDDING_DIMENSIONS"],
+          "description": "Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly.",
+          "helpDefault": "$EMBEDDING_DIMENSIONS | inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384"
+        },
+        {
+          "key": "embeddingEndpoint",
+          "cliFlag": "embedding-endpoint",
+          "type": "string",
+          "envVars": ["EXTERNAL_EMBEDDINGS_ENDPOINT", "EXOMEM_EMBEDDINGS_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/embeddings",
+          "description": "OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM).",
+          "helpDefault": "$EXTERNAL_EMBEDDINGS_ENDPOINT | $EXOMEM_EMBEDDINGS_ENDPOINT | http://127.0.0.1:8000/v1/embeddings"
+        },
+        {
+          "key": "openAiApiKey",
+          "cliFlag": "openai-api-key",
+          "type": "string",
+          "envVars": ["OPENAI_API_KEY"],
+          "secret": true,
+          "description": "API key for openai_compatible backend.",
+          "helpDefault": "$OPENAI_API_KEY"
+        },
+        {
+          "key": "openAiOrgId",
+          "cliFlag": "openai-org-id",
+          "type": "string",
+          "envVars": ["OPENAI_ORG_ID"],
+          "description": "Optional organization header for openai_compatible backend.",
+          "helpDefault": "$OPENAI_ORG_ID"
+        },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        {
+          "key": "embeddingConcurrency",
+          "cliFlag": "embedding-concurrency",
+          "type": "number",
+          "default": 1,
+          "description": "Embedding concurrency.",
+          "helpDefault": "1"
+        },
+        {
+          "key": "profile",
+          "cliFlag": "profile",
+          "type": "boolean",
+          "default": false,
+          "description": "Enable detailed timing breakdown logs for profiling.",
+          "helpDefault": "false"
+        },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "twitter_ingest": {
+      "name": "Twitter ingest",
+      "description": "Configuration parameters for src/scripts/ingest-twitter.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/twitter",
+          "defaultExpression": "$DATA_DIR/twitter",
+          "description": "Directory containing official Twitter/X archive zip files.",
+          "helpDefault": "$DATA_DIR/twitter | data/twitter"
+        },
+        {
+          "key": "archivePath",
+          "cliFlag": "archive-path",
+          "type": "string",
+          "description": "Explicit Twitter/X archive zip path (absolute or relative to source-dir)."
+        },
+        {
+          "key": "importLabel",
+          "cliFlag": "import-label",
+          "type": "string",
+          "description": "Optional import batch label."
+        },
+        {
+          "key": "batchSize",
+          "cliFlag": "batch-size",
+          "type": "number",
+          "default": 250,
+          "description": "createMany/raw insertion batch size.",
+          "helpDefault": "250"
+        },
+        {
+          "key": "chunkRefreshMode",
+          "cliFlag": "chunk-refresh-mode",
+          "type": "enum",
+          "enumValues": ["changed", "all"],
+          "default": "changed",
+          "description": "Chunk sync scope for repeat runs: changed rebuilds and re-embeds only owners whose chunk set drifted; all forces a full chunk rebuild.",
+          "notes": "runs are incremental by default; use all after chunking/profile changes without version bumps",
+          "helpDefault": "changed"
+        },
+        {
+          "key": "embeddingBackendType",
+          "cliFlag": "embedding-backend-type",
+          "type": "enum",
+          "enumValues": ["openai_compatible", "deterministic"],
+          "default": "openai_compatible",
+          "description": "Embedding backend type.",
+          "helpDefault": "openai_compatible",
+          "testOnly": true,
+          "notes": "deterministic backend is test-only and not intended for semantic retrieval quality"
+        },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        {
+          "key": "embeddingDimensions",
+          "cliFlag": "embedding-dimensions",
+          "type": "number",
+          "envVars": ["EMBEDDING_DIMENSIONS"],
+          "description": "Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly.",
+          "helpDefault": "$EMBEDDING_DIMENSIONS | inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384"
+        },
+        {
+          "key": "embeddingEndpoint",
+          "cliFlag": "embedding-endpoint",
+          "type": "string",
+          "envVars": ["EXTERNAL_EMBEDDINGS_ENDPOINT", "EXOMEM_EMBEDDINGS_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/embeddings",
+          "description": "OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM).",
+          "helpDefault": "$EXTERNAL_EMBEDDINGS_ENDPOINT | $EXOMEM_EMBEDDINGS_ENDPOINT | http://127.0.0.1:8000/v1/embeddings"
+        },
+        {
+          "key": "openAiApiKey",
+          "cliFlag": "openai-api-key",
+          "type": "string",
+          "envVars": ["OPENAI_API_KEY"],
+          "secret": true,
+          "description": "API key for openai_compatible backend.",
+          "helpDefault": "$OPENAI_API_KEY"
+        },
+        {
+          "key": "openAiOrgId",
+          "cliFlag": "openai-org-id",
+          "type": "string",
+          "envVars": ["OPENAI_ORG_ID"],
+          "description": "Optional organization header for openai_compatible backend.",
+          "helpDefault": "$OPENAI_ORG_ID"
+        },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        {
+          "key": "embeddingConcurrency",
+          "cliFlag": "embedding-concurrency",
+          "type": "number",
+          "default": 1,
+          "description": "Embedding concurrency.",
+          "helpDefault": "1"
+        },
+        {
+          "key": "profile",
+          "cliFlag": "profile",
+          "type": "boolean",
+          "default": false,
+          "description": "Enable detailed timing breakdown logs for profiling.",
+          "helpDefault": "false"
+        },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "roam_ingest": {
+      "name": "Roam ingest",
+      "description": "Configuration parameters for src/scripts/ingest-roam.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/roam",
+          "defaultExpression": "$DATA_DIR/roam",
+          "description": "Directory containing Roam JSON export file(s).",
+          "helpDefault": "$DATA_DIR/roam | data/roam"
+        },
+        {
+          "key": "exportFilePath",
+          "cliFlag": "export-file-path",
+          "type": "string",
+          "description": "Explicit Roam JSON export file path (absolute or relative to source-dir)."
+        },
+        {
+          "key": "fileNameContains",
+          "cliFlag": "file-name-contains",
+          "type": "string",
+          "description": "Optional substring filter used to select a single Roam JSON export in source-dir."
+        },
+        {
+          "key": "importLabel",
+          "cliFlag": "import-label",
+          "type": "string",
+          "description": "Optional import batch label."
+        },
+        {
+          "key": "pageLimit",
+          "cliFlag": "page-limit",
+          "type": "number",
+          "description": "Limit number of pages for iterative/dev runs."
+        },
+        {
+          "key": "blockLimit",
+          "cliFlag": "block-limit",
+          "type": "number",
+          "description": "Limit number of blocks for iterative/dev runs."
+        },
+        {
+          "key": "batchSize",
+          "cliFlag": "batch-size",
+          "type": "number",
+          "default": 250,
+          "description": "createMany/raw insertion batch size.",
+          "helpDefault": "250"
+        },
+        {
+          "key": "chunkRefreshMode",
+          "cliFlag": "chunk-refresh-mode",
+          "type": "enum",
+          "enumValues": ["changed", "all"],
+          "default": "changed",
+          "description": "Chunk sync scope for repeat runs: changed rebuilds and re-embeds only owners whose chunk set drifted; all forces a full chunk rebuild.",
+          "notes": "runs are incremental by default; use all after renderer/profile changes without version bumps",
+          "helpDefault": "changed"
+        },
+        {
+          "key": "embeddingBackendType",
+          "cliFlag": "embedding-backend-type",
+          "type": "enum",
+          "enumValues": ["openai_compatible", "deterministic"],
+          "default": "openai_compatible",
+          "description": "Embedding backend type.",
+          "helpDefault": "openai_compatible",
+          "testOnly": true,
+          "notes": "deterministic backend is test-only and not intended for semantic retrieval quality"
+        },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        {
+          "key": "embeddingDimensions",
+          "cliFlag": "embedding-dimensions",
+          "type": "number",
+          "envVars": ["EMBEDDING_DIMENSIONS"],
+          "description": "Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly.",
+          "helpDefault": "$EMBEDDING_DIMENSIONS | inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384"
+        },
+        {
+          "key": "embeddingEndpoint",
+          "cliFlag": "embedding-endpoint",
+          "type": "string",
+          "envVars": ["EXTERNAL_EMBEDDINGS_ENDPOINT", "EXOMEM_EMBEDDINGS_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/embeddings",
+          "description": "OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM).",
+          "helpDefault": "$EXTERNAL_EMBEDDINGS_ENDPOINT | $EXOMEM_EMBEDDINGS_ENDPOINT | http://127.0.0.1:8000/v1/embeddings"
+        },
+        {
+          "key": "openAiApiKey",
+          "cliFlag": "openai-api-key",
+          "type": "string",
+          "envVars": ["OPENAI_API_KEY"],
+          "secret": true,
+          "description": "API key for openai_compatible backend.",
+          "helpDefault": "$OPENAI_API_KEY"
+        },
+        {
+          "key": "openAiOrgId",
+          "cliFlag": "openai-org-id",
+          "type": "string",
+          "envVars": ["OPENAI_ORG_ID"],
+          "description": "Optional organization header for openai_compatible backend.",
+          "helpDefault": "$OPENAI_ORG_ID"
+        },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        {
+          "key": "embeddingConcurrency",
+          "cliFlag": "embedding-concurrency",
+          "type": "number",
+          "default": 1,
+          "description": "Embedding concurrency.",
+          "helpDefault": "1"
+        },
+        {
+          "key": "profile",
+          "cliFlag": "profile",
+          "type": "boolean",
+          "default": false,
+          "description": "Enable detailed timing breakdown logs for profiling.",
+          "helpDefault": "false"
+        },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "obsidian_ingest": {
+      "name": "Obsidian ingest",
+      "description": "Configuration parameters for src/scripts/ingest-obsidian.ts",
+      "parameters": [
+        {
+          "key": "vaultPath",
+          "cliFlag": "vault-path",
+          "type": "string",
+          "envVars": ["OBSIDIAN_VAULT_PATH"],
+          "defaultExpression": "$DATA_DIR/obsidian",
+          "description": "Live Obsidian vault path to read without modifying. Set OBSIDIAN_VAULT_PATH in .env to the absolute vault folder (iCloud vaults live under ~/Library/Mobile Documents/iCloud~md~obsidian/Documents/<vault>).",
+          "helpDefault": "$DATA_DIR/obsidian"
+        },
+        {
+          "key": "notesFormat",
+          "cliFlag": "notes-format",
+          "type": "enum",
+          "enumValues": ["obsidian", "notion", "apple_notes"],
+          "default": "obsidian",
+          "description": "Notes export to read. notion and apple_notes use --vault-path as the unzipped Markdown export folder (default $DATA_DIR/<source folder>), take their vault key from the format unless --vault-key is given, and are stored under their own source.",
+          "helpDefault": "obsidian"
+        },
+        {
+          "key": "notesStagingPath",
+          "cliFlag": "notes-staging-path",
+          "type": "string",
+          "description": "Folder where a Notion export is rewritten into plain Markdown notes before reading. Defaults to <export folder>.exomem-vault; it is rebuilt on every run."
+        },
+        {
+          "key": "vaultKey",
+          "cliFlag": "vault-key",
+          "type": "string",
+          "envVars": ["OBSIDIAN_VAULT_KEY"],
+          "default": "obsidian_vault",
+          "description": "Stable external id for the Obsidian vault collection. Keep it unchanged after the first ingest; changing it creates a second vault collection.",
+          "helpDefault": "obsidian_vault"
+        },
+        {
+          "key": "importLabel",
+          "cliFlag": "import-label",
+          "type": "string",
+          "description": "Optional import batch label."
+        },
+        {
+          "key": "includeGlobs",
+          "cliFlag": "include-globs",
+          "type": "string",
+          "default": "**/*",
+          "description": "Comma-separated vault-relative glob patterns to include.",
+          "helpDefault": "**/*"
+        },
+        {
+          "key": "excludeGlobs",
+          "cliFlag": "exclude-globs",
+          "type": "string",
+          "default": "",
+          "description": "Comma-separated vault-relative glob patterns to exclude.",
+          "helpDefault": "(none)"
+        },
+        {
+          "key": "honorObsidianIgnoreFilters",
+          "cliFlag": "honor-obsidian-ignore-filters",
+          "type": "boolean",
+          "default": true,
+          "description": "Honor .obsidian/app.json userIgnoreFilters.",
+          "helpDefault": "true"
+        },
+        {
+          "key": "includeLlmWiki",
+          "cliFlag": "include-llm-wiki",
+          "type": "boolean",
+          "default": false,
+          "description": "Include notes that are llm_owned (frontmatter flag or llm-owned-path-prefixes).",
+          "helpDefault": "false"
+        },
+        {
+          "key": "llmOwnedPathPrefixes",
+          "cliFlag": "llm-owned-path-prefixes",
+          "type": "string",
+          "default": "",
+          "envVars": ["OBSIDIAN_LLM_OWNED_PATH_PREFIXES"],
+          "description": "Comma-separated vault-relative path prefixes treated as llm_owned in addition to the frontmatter flag (excluded unless --include-llm-wiki=true).",
+          "helpDefault": "no path exclusions"
+        },
+        {
+          "key": "includeExomemGenerated",
+          "cliFlag": "include-exomem-generated",
+          "type": "boolean",
+          "default": false,
+          "description": "Include software-generated notes whose frontmatter carries exomem_generated (e.g. recording transcript notes); default-excluded to avoid double-ingesting their source records.",
+          "helpDefault": "false",
+          "notes": "debug opt-in"
+        },
+        {
+          "key": "includeAttachments",
+          "cliFlag": "include-attachments",
+          "type": "boolean",
+          "default": true,
+          "description": "Persist metadata for referenced vault-local attachments.",
+          "helpDefault": "true"
+        },
+        {
+          "key": "includeUnreferencedAttachments",
+          "cliFlag": "include-unreferenced-attachments",
+          "type": "boolean",
+          "default": false,
+          "description": "Persist metadata for every discovered attachment, not only referenced attachments.",
+          "helpDefault": "false"
+        },
+        {
+          "key": "noteLimit",
+          "cliFlag": "note-limit",
+          "type": "number",
+          "description": "Limit number of parsed notes for iterative/dev runs."
+        },
+        {
+          "key": "fileLimit",
+          "cliFlag": "file-limit",
+          "type": "number",
+          "description": "Limit number of discovered Markdown files for iterative/dev runs."
+        },
+        {
+          "key": "batchSize",
+          "cliFlag": "batch-size",
+          "type": "number",
+          "default": 250,
+          "description": "createMany/raw insertion batch size.",
+          "helpDefault": "250"
+        },
+        {
+          "key": "localTimezone",
+          "cliFlag": "local-timezone",
+          "type": "string",
+          "default": "local",
+          "description": "Timezone label for local note date interpretation; local resolves from the runtime environment.",
+          "helpDefault": "local"
+        },
+        {
+          "key": "failOnFileChangeDuringRead",
+          "cliFlag": "fail-on-file-change-during-read",
+          "type": "boolean",
+          "default": true,
+          "description": "Fail if stat metadata changes while reading a Markdown file.",
+          "helpDefault": "true"
+        },
+        {
+          "key": "chunkRefreshMode",
+          "cliFlag": "chunk-refresh-mode",
+          "type": "enum",
+          "enumValues": ["changed", "all"],
+          "default": "changed",
+          "description": "Chunk sync scope for repeat runs: changed rebuilds and re-embeds only owners whose rendered chunk set drifted; all forces a full chunk rebuild.",
+          "notes": "runs are incremental by default; use all after renderer/profile changes without version bumps",
+          "helpDefault": "changed"
+        },
+        {
+          "key": "embeddingBackendType",
+          "cliFlag": "embedding-backend-type",
+          "type": "enum",
+          "enumValues": ["openai_compatible", "deterministic"],
+          "default": "openai_compatible",
+          "description": "Embedding backend type.",
+          "helpDefault": "openai_compatible",
+          "testOnly": true,
+          "notes": "deterministic backend is test-only and not intended for semantic retrieval quality"
+        },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        {
+          "key": "embeddingDimensions",
+          "cliFlag": "embedding-dimensions",
+          "type": "number",
+          "envVars": ["EMBEDDING_DIMENSIONS"],
+          "description": "Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly.",
+          "helpDefault": "$EMBEDDING_DIMENSIONS | inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384"
+        },
+        {
+          "key": "embeddingEndpoint",
+          "cliFlag": "embedding-endpoint",
+          "type": "string",
+          "envVars": ["EXTERNAL_EMBEDDINGS_ENDPOINT", "EXOMEM_EMBEDDINGS_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/embeddings",
+          "description": "OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM).",
+          "helpDefault": "$EXTERNAL_EMBEDDINGS_ENDPOINT | $EXOMEM_EMBEDDINGS_ENDPOINT | http://127.0.0.1:8000/v1/embeddings"
+        },
+        {
+          "key": "openAiApiKey",
+          "cliFlag": "openai-api-key",
+          "type": "string",
+          "envVars": ["OPENAI_API_KEY"],
+          "secret": true,
+          "description": "API key for openai_compatible backend.",
+          "helpDefault": "$OPENAI_API_KEY"
+        },
+        {
+          "key": "openAiOrgId",
+          "cliFlag": "openai-org-id",
+          "type": "string",
+          "envVars": ["OPENAI_ORG_ID"],
+          "description": "Optional organization header for openai_compatible backend.",
+          "helpDefault": "$OPENAI_ORG_ID"
+        },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        {
+          "key": "embeddingConcurrency",
+          "cliFlag": "embedding-concurrency",
+          "type": "number",
+          "default": 1,
+          "description": "Embedding concurrency.",
+          "helpDefault": "1"
+        },
+        {
+          "key": "profile",
+          "cliFlag": "profile",
+          "type": "boolean",
+          "default": false,
+          "description": "Enable detailed timing breakdown logs for profiling.",
+          "helpDefault": "false"
+        },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "recordings_ingest": {
+      "name": "Personal recordings ingest",
+      "description": "Configuration parameters for src/scripts/ingest-recordings.ts",
+      "parameters": [
+        {
+          "key": "handoffDir",
+          "cliFlag": "handoff-dir",
+          "type": "string",
+          "envVars": ["RECORDINGS_HANDOFF_DIR"],
+          "defaultExpression": "$DATA_DIR/recordings/transcripts",
+          "description": "Transcript-artifact handoff directory written by the transcription pipeline (format: docs/sources/recordings/recordings.md).",
+          "helpDefault": "$DATA_DIR/recordings/transcripts"
+        },
+        {
+          "key": "audioRootDir",
+          "cliFlag": "audio-root-dir",
+          "type": "string",
+          "envVars": ["RECORDINGS_AUDIO_ROOT_DIR"],
+          "defaultExpression": "$DATA_DIR/recordings/audio",
+          "description": "Audio store the transcript artifacts refer to, for example the recorder app's iCloud Documents folder (metadata reference only; audio bytes are never read).",
+          "helpDefault": "$DATA_DIR/recordings/audio"
+        },
+        {
+          "key": "localTimezone",
+          "cliFlag": "local-timezone",
+          "type": "string",
+          "default": "local",
+          "description": "IANA timezone used to interpret folder+filename wall times; local resolves from the runtime environment.",
+          "helpDefault": "local"
+        },
+        {
+          "key": "authorPersonId",
+          "cliFlag": "author-person-id",
+          "type": "string",
+          "envVars": ["RECORDINGS_AUTHOR_PERSON_ID"],
+          "description": "Person id recordings are attributed to. Defaults to the single active primary-user person; ambiguity fails fast."
+        },
+        {
+          "key": "importLabel",
+          "cliFlag": "import-label",
+          "type": "string",
+          "description": "Optional import batch label."
+        },
+        {
+          "key": "artifactLimit",
+          "cliFlag": "artifact-limit",
+          "type": "number",
+          "description": "Limit number of artifacts for iterative/dev runs."
+        },
+        {
+          "key": "batchSize",
+          "cliFlag": "batch-size",
+          "type": "number",
+          "default": 250,
+          "description": "createMany/raw insertion batch size.",
+          "helpDefault": "250"
+        },
+        {
+          "key": "chunkRefreshMode",
+          "cliFlag": "chunk-refresh-mode",
+          "type": "enum",
+          "enumValues": ["changed", "all"],
+          "default": "changed",
+          "description": "Chunk sync scope for repeat runs: changed rebuilds and re-embeds only owners whose chunk set drifted; all forces a full chunk rebuild.",
+          "helpDefault": "changed"
+        },
+        {
+          "key": "detectVaultReferences",
+          "cliFlag": "detect-vault-references",
+          "type": "boolean",
+          "default": true,
+          "description": "Match recordings against 🎧 links in already-ingested Obsidian daily notes and record vault_referenced metadata.",
+          "helpDefault": "true"
+        },
+        {
+          "key": "embeddingBackendType",
+          "cliFlag": "embedding-backend-type",
+          "type": "enum",
+          "enumValues": ["openai_compatible", "deterministic"],
+          "default": "openai_compatible",
+          "description": "Embedding backend type.",
+          "helpDefault": "openai_compatible",
+          "testOnly": true,
+          "notes": "deterministic backend is test-only and not intended for semantic retrieval quality"
+        },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        {
+          "key": "embeddingDimensions",
+          "cliFlag": "embedding-dimensions",
+          "type": "number",
+          "envVars": ["EMBEDDING_DIMENSIONS"],
+          "description": "Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly.",
+          "helpDefault": "$EMBEDDING_DIMENSIONS | inferred for known models"
+        },
+        {
+          "key": "embeddingEndpoint",
+          "cliFlag": "embedding-endpoint",
+          "type": "string",
+          "envVars": ["EXTERNAL_EMBEDDINGS_ENDPOINT", "EXOMEM_EMBEDDINGS_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/embeddings",
+          "description": "OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM).",
+          "helpDefault": "$EXTERNAL_EMBEDDINGS_ENDPOINT | $EXOMEM_EMBEDDINGS_ENDPOINT | http://127.0.0.1:8000/v1/embeddings"
+        },
+        {
+          "key": "openAiApiKey",
+          "cliFlag": "openai-api-key",
+          "type": "string",
+          "envVars": ["OPENAI_API_KEY"],
+          "secret": true,
+          "description": "API key for openai_compatible backend.",
+          "helpDefault": "$OPENAI_API_KEY"
+        },
+        {
+          "key": "openAiOrgId",
+          "cliFlag": "openai-org-id",
+          "type": "string",
+          "envVars": ["OPENAI_ORG_ID"],
+          "description": "Optional organization header for openai_compatible backend.",
+          "helpDefault": "$OPENAI_ORG_ID"
+        },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        {
+          "key": "embeddingConcurrency",
+          "cliFlag": "embedding-concurrency",
+          "type": "number",
+          "default": 1,
+          "description": "Embedding concurrency.",
+          "helpDefault": "1"
+        },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "query_runtime": {
+      "name": "Query runtime",
+      "description": "Configuration parameters consumed by query services, MCP tools, and retrieval eval scripts.",
+      "parameters": [
+        {
+          "shared": "embeddingModelName",
+          "description": "Embedding model used for query vectors."
+        },
+        {
+          "key": "homeTimezone",
+          "type": "string",
+          "envVars": ["EXOMEM_HOME_TIMEZONE"],
+          "default": "Europe/Helsinki",
+          "description": "IANA timezone used to interpret date-only (YYYY-MM-DD) filter bounds in query services; gte maps to local day start and lte to local day end."
+        }
+      ]
+    },
+    "mcp_http": {
+      "name": "MCP HTTP server",
+      "description": "Configuration parameters for src/scripts/mcp-http-server.ts (`pnpm mcp:http`), the Streamable HTTP MCP endpoint used by direct HTTP installs and by the exomem.io link daemon.",
+      "parameters": [
+        {
+          "key": "mcpHttpHost",
+          "type": "string",
+          "envVars": ["EXOMEM_MCP_HTTP_HOST"],
+          "default": "127.0.0.1",
+          "description": "Interface the HTTP MCP server binds to. Keep the loopback default unless other machines on your own network must reach it directly."
+        },
+        {
+          "key": "mcpHttpPort",
+          "type": "number",
+          "envVars": ["EXOMEM_MCP_HTTP_PORT"],
+          "default": 7411,
+          "description": "TCP port of the HTTP MCP server; the link daemon forwards relay requests to http://127.0.0.1:<port>/mcp."
+        },
+        {
+          "key": "mcpToken",
+          "type": "string",
+          "envVars": ["EXOMEM_MCP_TOKEN"],
+          "secret": true,
+          "required": true,
+          "description": "Bearer token every HTTP MCP request must present. `pnpm mcp:token` (also run by `pnpm project:setup`) writes a random one into .env when missing."
+        },
+        {
+          "key": "mcpPolicyChannels",
+          "type": "string",
+          "envVars": ["EXOMEM_MCP_POLICY_CHANNELS"],
+          "default": "relay",
+          "description": "Comma-separated request channels (direct, relay) on which the remote exposure policy is applied. The link daemon marks forwarded requests with the header X-Exomem-Channel: relay."
+        },
+        {
+          "key": "mcpDemoMode",
+          "type": "boolean",
+          "envVars": ["EXOMEM_MCP_DEMO_MODE"],
+          "default": false,
+          "description": "Marks this instance as the hosted demo workspace: every tool result starts with a demo-workspace notice. Only for the synthetic demo database."
+        },
+        {
+          "key": "remoteExposurePolicyPath",
+          "type": "string",
+          "envVars": ["EXOMEM_REMOTE_EXPOSURE_PATH"],
+          "defaultExpression": "config/remote-exposure.json",
+          "description": "Path of the remote exposure policy file holding per-source and per-collection remote-visible flags. A missing file means everything is visible."
+        },
+        {
+          "key": "feedbackLogPath",
+          "type": "string",
+          "envVars": ["EXOMEM_FEEDBACK_LOG_PATH"],
+          "defaultExpression": "docs/dogfooding-log.md",
+          "description": "File the log_feedback tool appends findings to (gitignored by default). The demo workspace points this at its own log so visitors' findings stay apart from the owner's."
+        }
+      ]
+    },
+    "link": {
+      "name": "Link daemon",
+      "description": "Configuration for the exomem.io link daemon (`pnpm link:start`, `link:pair`, `link:status`, `link:unlink`, `link:install-service`), which forwards relayed MCP requests to the local HTTP MCP server.",
+      "parameters": [
+        {
+          "key": "pairingBaseUrl",
+          "type": "string",
+          "envVars": ["EXOMEM_LINK_PAIRING_URL"],
+          "default": "https://exomem.io",
+          "description": "Origin that serves the device pairing endpoints (/link/pair/start, /link/pair/poll) and the approval page."
+        },
+        {
+          "key": "statePath",
+          "type": "string",
+          "envVars": ["EXOMEM_LINK_STATE_PATH"],
+          "defaultExpression": "local/link.json",
+          "description": "File holding the paired device id and device token (written with mode 0600, gitignored). Each Exomem instance on a machine needs its own file."
+        },
+        {
+          "key": "deviceName",
+          "type": "string",
+          "envVars": ["EXOMEM_LINK_DEVICE_NAME"],
+          "defaultExpression": "hostname",
+          "description": "Name shown on exomem.io for this device. Defaults to the machine's hostname."
+        },
+        {
+          "key": "maxConcurrentRequests",
+          "type": "number",
+          "envVars": ["EXOMEM_LINK_CONCURRENCY"],
+          "default": 4,
+          "description": "Relayed requests forwarded to the local server at the same time; further requests wait in a queue."
+        },
+        {
+          "key": "requestTimeoutMs",
+          "type": "number",
+          "envVars": ["EXOMEM_LINK_REQUEST_TIMEOUT_MS"],
+          "default": 60000,
+          "description": "Milliseconds a forwarded request may take before the daemon answers the relay with a timeout failure."
+        }
+      ]
+    },
+    "embedding_service": {
+      "name": "Python embedding service",
+      "description": "Configuration parameters for src/scripts/python/embedding-service",
+      "parameters": [
+        {
+          "shared": "embeddingModelName",
+          "description": "Embedding model loaded by sentence-transformers."
+        },
+        {
+          "key": "embeddingDevice",
+          "type": "enum",
+          "envVars": ["EMBEDDING_DEVICE"],
+          "enumValues": ["auto", "cuda", "mps", "cpu"],
+          "default": "auto",
+          "description": "Target device for model inference."
+        },
+        {
+          "key": "metalDenyWindowServer",
+          "type": "boolean",
+          "envVars": ["METAL_DENY_WINDOWSERVER"],
+          "default": true,
+          "description": "macOS only: deny WindowServer (SkyLight) connections in run.py before torch initialises Metal, so this headless service never accumulates an undrained WindowServer connection (which can stall the login session)."
+        },
+        {
+          "key": "embeddingDtype",
+          "type": "enum",
+          "envVars": ["EMBEDDING_DTYPE"],
+          "enumValues": ["fp16", "fp32", "bf16", "auto"],
+          "default": "auto",
+          "description": "Floating-point dtype hint used when loading the embedding model; auto = fp16 on cuda/mps, fp32 on cpu (CPU fp16 has no fast kernels: 0.1 vs 2.6 emb/s measured). Note: DB stores halfvecs."
+        },
+        {
+          "shared": "embeddingBatchSize",
+          "description": "Batch size used in encoder.encode()."
+        },
+        {
+          "key": "embeddingProfileMode",
+          "type": "enum",
+          "envVars": ["EMBEDDING_PROFILE_MODE"],
+          "enumValues": ["off", "all", "peaks"],
+          "default": "off",
+          "description": "Embedding profiling log mode."
+        },
+        {
+          "key": "embeddingAccessLog",
+          "type": "boolean",
+          "envVars": ["EMBEDDING_ACCESS_LOG"],
+          "default": true,
+          "description": "Enable per-request uvicorn access logs."
+        },
+        {
+          "key": "embeddingTrustRemoteCode",
+          "type": "boolean",
+          "envVars": ["EMBEDDING_TRUST_REMOTE_CODE"],
+          "default": true,
+          "description": "Pass trust_remote_code to sentence-transformers."
+        },
+        {
+          "key": "embeddingApiKey",
+          "type": "string",
+          "envVars": ["EMBEDDING_API_KEY"],
+          "secret": true,
+          "description": "Optional bearer token required by the API."
+        },
+        {
+          "key": "rerankEnabled",
+          "type": "boolean",
+          "envVars": ["RERANK_ENABLED"],
+          "default": false,
+          "description": "Enable /v1/rerank endpoint and reranker loading in the embedding service."
+        },
+        {
+          "key": "rerankModelName",
+          "type": "string",
+          "envVars": ["RERANK_MODEL_NAME"],
+          "default": "Qwen/Qwen3-Reranker-0.6B",
+          "description": "Reranking model loaded by sentence-transformers CrossEncoder."
+        },
+        {
+          "key": "rerankDevice",
+          "type": "enum",
+          "envVars": ["RERANK_DEVICE"],
+          "enumValues": ["auto", "cuda", "mps", "cpu"],
+          "default": "auto",
+          "description": "Target device for reranker inference."
+        },
+        {
+          "key": "rerankBatchSize",
+          "type": "number",
+          "envVars": ["RERANK_BATCH_SIZE"],
+          "default": 8,
+          "description": "Batch size used in CrossEncoder.predict()."
+        },
+        {
+          "key": "rerankProfile",
+          "type": "boolean",
+          "envVars": ["RERANK_PROFILE"],
+          "default": false,
+          "description": "Log per-request rerank timing breakdown."
+        },
+        {
+          "key": "rerankTrustRemoteCode",
+          "type": "boolean",
+          "envVars": ["RERANK_TRUST_REMOTE_CODE"],
+          "default": true,
+          "description": "Pass trust_remote_code to sentence-transformers reranker loading."
+        },
+        {
+          "key": "rerankWarmOnStartup",
+          "type": "boolean",
+          "envVars": ["RERANK_WARM_ON_STARTUP"],
+          "default": false,
+          "description": "Load reranker model at startup to keep it warm in memory."
+        },
+        {
+          "key": "rerankApiKey",
+          "type": "string",
+          "envVars": ["RERANK_API_KEY"],
+          "secret": true,
+          "description": "Optional bearer token required by /v1/rerank. Falls back to EMBEDDING_API_KEY when unset."
+        },
+        {
+          "key": "rerankEndpoint",
+          "type": "string",
+          "envVars": ["RERANK_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/rerank",
+          "description": "Default local rerank endpoint consumed by retrieval scripts."
+        },
+        {
+          "key": "embeddingServiceEndpoint",
+          "type": "string",
+          "envVars": ["EXOMEM_EMBEDDINGS_ENDPOINT"],
+          "default": "http://127.0.0.1:8000/v1/embeddings",
+          "description": "Service bind endpoint used by pnpm embed:service (host+port parsed from URL)."
+        }
+      ]
+    }
+  }
+}

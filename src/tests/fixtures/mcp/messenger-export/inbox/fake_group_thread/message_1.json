@@ -1,0 +1,23 @@
+{
+  "title": "Research Crew",
+  "is_still_participant": true,
+  "thread_path": "inbox/fake_group_thread_100000000002",
+  "participants": [{ "name": "Winnie" }, { "name": "Alex Example" }, { "name": "Jordan Sample" }],
+  "magic_words": [],
+  "messages": [
+    {
+      "sender_name": "Jordan Sample",
+      "timestamp_ms": 1735603200000,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false,
+      "photos": [{ "uri": "photos/fake-photo.jpg", "creation_timestamp": 1735603200 }]
+    },
+    {
+      "sender_name": "Winnie",
+      "timestamp_ms": 1735601400000,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false,
+      "content": "Saving this for the memory index demo."
+    }
+  ]
+}

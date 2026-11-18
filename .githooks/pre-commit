@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse commits that fail the privacy boundary check (AGENTS.md, "Privacy boundary").
+# Enable once per clone: git config core.hooksPath .githooks
+exec corepack pnpm -s check:privacy

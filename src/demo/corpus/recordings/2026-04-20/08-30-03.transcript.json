@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "recording": {
+    "externalKey": "2026-04-20/08-30-03",
+    "dateFolder": "2026-04-20",
+    "basename": "08-30-03.m4a",
+    "sourcePath": "/demo/recordings/2026-04-20/08-30-03.m4a",
+    "recordedAt": {
+      "source": "container_creation_time",
+      "containerCreationTimeUtc": "2026-04-20T06:30:03.000Z",
+      "folderFilenameLocal": "2026-04-20T08:30:03",
+      "fileMtimeUtc": "2026-04-20T06:30:03.000Z"
+    },
+    "durationSec": 28.9,
+    "sampleRate": 48000,
+    "channels": 1,
+    "mimeType": "audio/mp4",
+    "fileSizeBytes": 231520,
+    "language": "en"
+  },
+  "pipeline": {
+    "engine": "faster-whisper",
+    "asrModel": "large-v3",
+    "diarizer": "pyannote",
+    "exporterVersion": "transcriber_artifact_v2",
+    "runId": 1,
+    "runCompletedAt": "2026-04-20T06:30:03.000Z",
+    "runtimeMs": 15000,
+    "lid": {
+      "language": "en",
+      "probability": 0.97,
+      "probeModel": "tiny",
+      "confirmModel": "large-v3"
+    },
+    "speakerIdentity": {
+      "embeddingModel": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "matchThreshold": 0.55
+    },
+    "exportedAt": "2026-04-20T06:30:03.000Z"
+  },
+  "speakers": [
+    {
+      "key": "S1",
+      "label": "S1",
+      "globalSpeakerId": 1,
+      "globalLabel": "S1",
+      "name": "Robin Halden",
+      "matchSimilarity": 0.9,
+      "matchMethod": "auto"
+    }
+  ],
+  "utterances": [
+    {
+      "index": 0,
+      "speakerKey": "S1",
+      "startMs": 0,
+      "endMs": 6000,
+      "text": "Kestrel launch week, quick thought before standup."
+    },
+    {
+      "index": 1,
+      "speakerKey": "S1",
+      "startMs": 6400,
+      "endMs": 13940,
+      "text": "We need an alert on the dead letter queue: page whoever is on call if it holds any events for more than ten minutes."
+    },
+    {
+      "index": 2,
+      "speakerKey": "S1",
+      "startMs": 14340,
+      "endMs": 22140,
+      "text": "And the dashboard should show the age of the newest event in the corner, so nobody has to ask whether the data is fresh."
+    },
+    {
+      "index": 3,
+      "speakerKey": "S1",
+      "startMs": 22540,
+      "endMs": 28540,
+      "text": "Mention both to Jonas and add them to the launch checklist."
+    }
+  ]
+}

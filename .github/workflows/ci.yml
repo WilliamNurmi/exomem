@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync generated config artifacts
+        run: pnpm config:sync
+
+      - name: Ensure generated artifacts are committed
+        run: git diff --exit-code -- .env.example docs/configuration.md
+
+      - name: Typecheck
+        run: pnpm check:type
+
+      - name: Lint
+        run: pnpm check:lint
+
+      - name: Privacy boundary
+        run: pnpm check:privacy
+
+  compose-local-onboarding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Validate compose.yaml
+        run: docker compose config
+
+      - name: Run one-liner setup
+        run: pnpm project:setup
+
+      - name: Run doctor
+        run: pnpm project:doctor
+
+      - name: Run deterministic smoke
+        run: pnpm project:smoke
+
+      - name: Run test suite
+        run: pnpm check:test
+
+      - name: Tear down compose stack
+        if: always()
+        run: pnpm stack:down

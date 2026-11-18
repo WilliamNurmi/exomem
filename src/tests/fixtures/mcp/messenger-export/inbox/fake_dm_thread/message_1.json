@@ -1,0 +1,24 @@
+{
+  "title": "Alex Example",
+  "is_still_participant": true,
+  "thread_path": "inbox/fake_dm_thread_100000000001",
+  "participants": [{ "name": "Winnie" }, { "name": "Alex Example" }],
+  "magic_words": [],
+  "messages": [
+    {
+      "sender_name": "Alex Example",
+      "timestamp_ms": 1735689600000,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false,
+      "content": "Want to revisit our AI predictions from last year?",
+      "reactions": [{ "reaction": "\u2764\ufe0f", "actor": "Winnie" }]
+    },
+    {
+      "sender_name": "Winnie",
+      "timestamp_ms": 1735689600000,
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false,
+      "content": "Yes, and compare with the notes page."
+    }
+  ]
+}

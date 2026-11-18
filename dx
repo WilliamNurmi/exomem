@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+'use strict';
+
+const { spawn } = require('node:child_process');
+
+const {
+  buildWorkspaceEnvironment,
+  resolveCommandInvocation,
+} = require('./scripts/lib/bootstrap.cjs');
+
+const main = () => {
+  const args = process.argv.slice(2);
+
+  if (args.length === 0) {
+    process.stderr.write('Usage: dx <command> [args...]\n');
+    process.exit(1);
+  }
+
+  const invocation = resolveCommandInvocation('pnpm', ['exec', ...args]);
+
+  const child = spawn(invocation.command, invocation.args, {
+    cwd: process.cwd(),
+    env: buildWorkspaceEnvironment({
+      repoRoot: __dirname,
+      baseEnvironment: process.env,
+    }),
+    stdio: 'inherit',
+    shell: false,
+  });
+
+  child.on('error', (error) => {
+    process.stderr.write(`${error.message}\n`);
+    process.exit(1);
+  });
+
+  child.on('exit', (code, signal) => {
+    if (signal !== null) {
+      process.kill(process.pid, signal);
+      return;
+    }
+
+    process.exit(code ?? 1);
+  });
+};
+
+main();

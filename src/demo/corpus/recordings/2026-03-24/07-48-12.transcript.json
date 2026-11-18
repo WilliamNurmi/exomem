@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "recording": {
+    "externalKey": "2026-03-24/07-48-12",
+    "dateFolder": "2026-03-24",
+    "basename": "07-48-12.m4a",
+    "sourcePath": "/demo/recordings/2026-03-24/07-48-12.m4a",
+    "recordedAt": {
+      "source": "container_creation_time",
+      "containerCreationTimeUtc": "2026-03-24T06:48:12.000Z",
+      "folderFilenameLocal": "2026-03-24T07:48:12",
+      "fileMtimeUtc": "2026-03-24T06:48:12.000Z"
+    },
+    "durationSec": 37.4,
+    "sampleRate": 48000,
+    "channels": 1,
+    "mimeType": "audio/mp4",
+    "fileSizeBytes": 299120,
+    "language": "en"
+  },
+  "pipeline": {
+    "engine": "faster-whisper",
+    "asrModel": "large-v3",
+    "diarizer": "pyannote",
+    "exporterVersion": "transcriber_artifact_v2",
+    "runId": 1,
+    "runCompletedAt": "2026-03-24T06:48:12.000Z",
+    "runtimeMs": 15000,
+    "lid": {
+      "language": "en",
+      "probability": 0.97,
+      "probeModel": "tiny",
+      "confirmModel": "large-v3"
+    },
+    "speakerIdentity": {
+      "embeddingModel": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "matchThreshold": 0.55
+    },
+    "exportedAt": "2026-03-24T06:48:12.000Z"
+  },
+  "speakers": [
+    {
+      "key": "S1",
+      "label": "S1",
+      "globalSpeakerId": 1,
+      "globalLabel": "S1",
+      "name": "Robin Halden",
+      "matchSimilarity": 0.9,
+      "matchMethod": "auto"
+    }
+  ],
+  "utterances": [
+    {
+      "index": 0,
+      "speakerKey": "S1",
+      "startMs": 0,
+      "endMs": 6000,
+      "text": "Talk prep on the walk to the station."
+    },
+    {
+      "index": 1,
+      "speakerKey": "S1",
+      "startMs": 6400,
+      "endMs": 20310,
+      "text": "Open with the night train story: the laptop died somewhere after Hamburg, the notes app had never synced, and three days of conference notes were gone. That is the whole case for local-first software in one minute."
+    },
+    {
+      "index": 2,
+      "speakerKey": "S1",
+      "startMs": 20710,
+      "endMs": 30590,
+      "text": "Slide 14 becomes two slides. First the happy path where both devices edit offline, then a separate slide for the merge, so people can follow the arrows."
+    },
+    {
+      "index": 3,
+      "speakerKey": "S1",
+      "startMs": 30990,
+      "endMs": 36990,
+      "text": "Practise the demo twice more and pause before the conflict-resolution part, like Maya said."
+    }
+  ]
+}

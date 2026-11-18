@@ -1,0 +1,29 @@
+{
+  "about": "Synthetic Apple Messages history for the Exomem demo workspace. The seed step writes it into a chat.db with the columns the importer reads.",
+  "chats": [
+    {
+      "guid": "iMessage;-;maya.lindqvist@example.com",
+      "chatIdentifier": "maya.lindqvist@example.com",
+      "displayName": null,
+      "messages": [
+        { "at": "2026-06-12T07:55:10Z", "fromMe": false, "handle": "maya.lindqvist@example.com", "text": "You asked for a novel for the holidays. Read Piranesi by Susanna Clarke. Short, strange, and you can't put it down." },
+        { "at": "2026-06-12T08:02:44Z", "fromMe": true, "handle": null, "text": "Ordering it today. Anything lighter for the beach as well?" },
+        { "at": "2026-06-12T08:06:31Z", "fromMe": false, "handle": "maya.lindqvist@example.com", "text": "The Thursday Murder Club. Pure comfort. And for cooking, the lentil dal from the green cookbook I lent you, page 112." },
+        { "at": "2026-06-29T18:20:05Z", "fromMe": true, "handle": null, "text": "Finished Piranesi in two evenings. You were right. The tides and the statues will stay with me.", "attributedBodyOnly": true },
+        { "at": "2026-06-29T18:24:48Z", "fromMe": false, "handle": "maya.lindqvist@example.com", "text": "Told you. Bring it to Porto, Jonas wants to borrow it." }
+      ]
+    },
+    {
+      "guid": "iMessage;+;chat7700112233",
+      "chatIdentifier": "chat7700112233",
+      "displayName": "Balcony watering rota",
+      "messages": [
+        { "at": "2026-07-13T16:10:00Z", "fromMe": true, "handle": null, "text": "I'm away 18 to 26 July. Could you two water the balcony tomatoes? Every second evening is enough." },
+        { "at": "2026-07-13T16:18:22Z", "fromMe": false, "handle": "jonas.berg@example.com", "text": "I can take the 19th, 21st and 23rd." },
+        { "at": "2026-07-13T16:25:40Z", "fromMe": false, "handle": "maya.lindqvist@example.com", "text": "Then I'll do the 25th. Where is the key?" },
+        { "at": "2026-07-13T16:29:03Z", "fromMe": true, "handle": null, "text": "Spare key is with the neighbour in 3B. Water at the roots, not the leaves, and the basil needs a little every time." },
+        { "at": "2026-07-26T19:02:15Z", "fromMe": true, "handle": null, "text": "Home again. Everything survived and there are eleven ripe tomatoes. Thank you both, dinner is on me." }
+      ]
+    }
+  ]
+}

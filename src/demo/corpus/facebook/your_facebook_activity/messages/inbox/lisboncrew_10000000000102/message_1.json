@@ -1,0 +1,113 @@
+{
+  "participants": [
+    {
+      "name": "Robin Halden"
+    },
+    {
+      "name": "Maya Lindqvist"
+    },
+    {
+      "name": "Jonas Berg"
+    },
+    {
+      "name": "Priya Natarajan"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1776197880000,
+      "content": "Thanks Maya. Best trip in years, crew.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1776197400000,
+      "content": "Expense tally: flat 648 EUR, Pena tickets 80 EUR, Ramiro dinner 212 EUR. 940 EUR total, 235 each. Robin already paid the 240 deposit, so the rest of us send our share to Robin.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1775916720000,
+      "content": "In. Then Miradouro da Senhora do Monte for the view afterwards.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1775916300000,
+      "content": "Fado tonight at a tiny place in Alfama, starts 21:30. Who's in?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1775899200000,
+      "content": "The tram 28 queue at Martim Moniz is insane. Walking up to the castle instead.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1774717800000,
+      "content": "I'll buy Pena Palace tickets for the 10:30 slot, four people. The train from Rossio takes about 40 minutes.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1774717380000,
+      "content": "Sintra day trip on Sunday the 12th? Pena Palace needs timed tickets.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1774716720000,
+      "content": "Ramiro on Saturday night. I'll queue from 18:30.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1774716300000,
+      "content": "Restaurant shortlist: Taberna da Rua das Flores (no reservations, go early), Cervejaria Ramiro for seafood, and A Cevicheria in Principe Real.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1770370260000,
+      "content": "SAS 11:40 it is. Booked mine, seat 14C.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1770369600000,
+      "content": "I'm flying in from London and land at 13:20 on the 10th, so I'll meet you at the flat.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Jonas Berg",
+      "timestamp_ms": 1770369240000,
+      "content": "Flights from Copenhagen on the 10th: TAP leaves 07:05, SAS at 11:40. I'd rather not do the 07:05.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Maya Lindqvist",
+      "timestamp_ms": 1770368400000,
+      "content": "Welcome to the Lisbon crew! The flat in Principe Real is booked for April 10-14.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Lisbon crew",
+  "is_still_participant": true,
+  "thread_path": "inbox/lisboncrew_10000000000102",
+  "magic_words": []
+}

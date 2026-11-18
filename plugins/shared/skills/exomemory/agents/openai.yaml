@@ -1,0 +1,7 @@
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "exomemory"
+      description: "Search and read the user's messages, notes and voice memos in their self-hosted Exomem, through exomem.io."
+      transport: "streamable_http"
+      url: "https://mcp.exomem.io/mcp"

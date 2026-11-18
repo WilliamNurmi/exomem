@@ -1,0 +1,100 @@
+{
+  "participants": [
+    {
+      "name": "Priya Natarajan"
+    },
+    {
+      "name": "Robin Halden"
+    }
+  ],
+  "messages": [
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1777371600000,
+      "content": "75% with 10% whole wheat. The 80% loaves kept spreading flat.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1777371060000,
+      "content": "Deal. What hydration do you use these days?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1777371000000,
+      "content": "Of course. I feed it Saturday morning, so pick some up Saturday afternoon. Bring a clean jar.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1777370520000,
+      "content": "Can I have some of your sourdough starter? Mine died while I was in Lisbon.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1774558020000,
+      "content": "The Overstory, for May.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1774557960000,
+      "content": "Simplicity with a safety net. What's the next book?",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1774557600000,
+      "content": "Book club was lovely. Your point that Thoreau's cabin was a short walk from his mother's kitchen got the biggest laugh.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1773091080000,
+      "content": "Ha, my balcony tomatoes would agree.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1773090960000,
+      "content": "For me it's The Bean-Field. He spends a whole summer hoeing beans and calls it a way of getting to know the land.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1773090600000,
+      "content": "Halfway through Walden. The line about the mass of men leading lives of quiet desperation hits differently at 38.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Robin Halden",
+      "timestamp_ms": 1771091100000,
+      "content": "Economy is the longest chapter but it carries the whole argument. I'll read it slowly this time.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    },
+    {
+      "sender_name": "Priya Natarajan",
+      "timestamp_ms": 1771090200000,
+      "content": "Book club pick for March is Walden. Fair warning, the first chapter is long.",
+      "is_geoblocked_for_viewer": false,
+      "is_unsent_image_by_messenger_kid_parent": false
+    }
+  ],
+  "title": "Priya Natarajan",
+  "is_still_participant": true,
+  "thread_path": "inbox/priyanatarajan_10000000000104",
+  "magic_words": []
+}

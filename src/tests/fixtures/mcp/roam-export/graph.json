@@ -1,0 +1,66 @@
+[
+  {
+    "uid": "PgMain1111",
+    "title": "Main Ideas",
+    "edit-time": 1735680000000,
+    "create-time": 1735679000000,
+    ":edit/user": { ":user/uid": "usr_1" },
+    ":create/user": { ":user/uid": "usr_1" },
+    "children": [
+      {
+        "uid": "BlkRoot111",
+        "string": "See [[Secondary Page]] and ((BlkLeaf999)).",
+        "edit-time": 1735680001000,
+        ":edit/user": { ":user/uid": "usr_1" },
+        "refs": [{ "uid": "PgSec22222" }, { "uid": "BlkLeaf999" }],
+        ":block/refs": [{ ":block/uid": "PgSec22222" }, { ":block/uid": "BlkLeaf999" }],
+        "children": [
+          {
+            "uid": "BlkChild222",
+            "string": "[Alias link]([[Secondary Page]])",
+            "edit-time": 1735680002000,
+            ":edit/user": { ":user/uid": "usr_1" }
+          },
+          {
+            "uid": "BlkChild333",
+            "string": "{{embed: ((BlkLeaf999))}}",
+            "edit-time": 1735680003000,
+            ":edit/user": { ":user/uid": "usr_1" },
+            "children": [
+              {
+                "uid": "BlkDeep444",
+                "string": "Nested point with unresolved ((MissingBlockX)).",
+                "edit-time": 1735680004000,
+                ":edit/user": { ":user/uid": "usr_1" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "PgSec22222",
+    "title": "Secondary Page",
+    "edit-time": 1735670000000,
+    "create-time": 1735669000000,
+    ":edit/user": { ":user/uid": "usr_1" },
+    ":create/user": { ":user/uid": "usr_1" },
+    "children": [
+      {
+        "uid": "BlkLeaf999",
+        "string": "Leaf block text for ref/embed expansion.",
+        "edit-time": 1735670001000,
+        ":edit/user": { ":user/uid": "usr_1" }
+      }
+    ]
+  },
+  {
+    "uid": "PgEmpty3333",
+    "title": "Short Empty Page",
+    "edit-time": 1735650000000,
+    "create-time": 1735649000000,
+    ":edit/user": { ":user/uid": "usr_1" },
+    ":create/user": { ":user/uid": "usr_1" }
+  }
+]

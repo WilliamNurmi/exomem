@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 2,
+  "recording": {
+    "externalKey": "2026-04-02/18-05-40",
+    "dateFolder": "2026-04-02",
+    "basename": "18-05-40.m4a",
+    "sourcePath": "/demo/recordings/2026-04-02/18-05-40.m4a",
+    "recordedAt": {
+      "source": "container_creation_time",
+      "containerCreationTimeUtc": "2026-04-02T16:05:40.000Z",
+      "folderFilenameLocal": "2026-04-02T18:05:40",
+      "fileMtimeUtc": "2026-04-02T16:05:40.000Z"
+    },
+    "durationSec": 33.3,
+    "sampleRate": 48000,
+    "channels": 1,
+    "mimeType": "audio/mp4",
+    "fileSizeBytes": 266200,
+    "language": "en"
+  },
+  "pipeline": {
+    "engine": "faster-whisper",
+    "asrModel": "large-v3",
+    "diarizer": "pyannote",
+    "exporterVersion": "transcriber_artifact_v2",
+    "runId": 1,
+    "runCompletedAt": "2026-04-02T16:05:40.000Z",
+    "runtimeMs": 15000,
+    "lid": {
+      "language": "en",
+      "probability": 0.97,
+      "probeModel": "tiny",
+      "confirmModel": "large-v3"
+    },
+    "speakerIdentity": {
+      "embeddingModel": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "matchThreshold": 0.55
+    },
+    "exportedAt": "2026-04-02T16:05:40.000Z"
+  },
+  "speakers": [
+    {
+      "key": "S1",
+      "label": "S1",
+      "globalSpeakerId": 1,
+      "globalLabel": "S1",
+      "name": "Robin Halden",
+      "matchSimilarity": 0.9,
+      "matchMethod": "auto"
+    }
+  ],
+  "utterances": [
+    {
+      "index": 0,
+      "speakerKey": "S1",
+      "startMs": 0,
+      "endMs": 6000,
+      "text": "Sourdough note while the dough is still on the counter."
+    },
+    {
+      "index": 1,
+      "speakerKey": "S1",
+      "startMs": 6400,
+      "endMs": 12705,
+      "text": "The eighty percent hydration loaves keep spreading flat in the oven, even with a long cold proof."
+    },
+    {
+      "index": 2,
+      "speakerKey": "S1",
+      "startMs": 13105,
+      "endMs": 23115,
+      "text": "Next bake: seventy-five percent hydration and swap ten percent of the white flour for whole wheat, which should give more strength and a bit more flavour."
+    },
+    {
+      "index": 3,
+      "speakerKey": "S1",
+      "startMs": 23515,
+      "endMs": 32875,
+      "text": "Also the starter peaks around six hours after feeding at this room temperature, so mix the levain at eight in the morning for an afternoon bulk."
+    }
+  ]
+}

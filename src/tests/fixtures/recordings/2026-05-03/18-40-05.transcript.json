@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 2,
+  "recording": {
+    "externalKey": "2026-05-03/18-40-05",
+    "dateFolder": "2026-05-03",
+    "basename": "18-40-05.m4a",
+    "sourcePath": "/Users/tester/Recordings/2026-05-03/18-40-05.m4a",
+    "recordedAt": {
+      "source": "folder_filename_local",
+      "containerCreationTimeUtc": null,
+      "folderFilenameLocal": "2026-05-03T18:40:05",
+      "fileMtimeUtc": "2026-05-03T15:44:20.000Z"
+    },
+    "durationSec": 240.5,
+    "sampleRate": 44100,
+    "channels": 1,
+    "mimeType": "audio/mp4",
+    "fileSizeBytes": 1923400,
+    "language": "en"
+  },
+  "pipeline": {
+    "engine": "faster-whisper",
+    "asrModel": "large-v3",
+    "diarizer": "pyannote",
+    "exporterVersion": "transcriber_artifact_v2",
+    "runId": 102,
+    "runCompletedAt": "2026-05-03T19:10:00.000Z",
+    "runtimeMs": 51780,
+    "lid": {
+      "language": "en",
+      "probability": 0.91,
+      "probeModel": "tiny",
+      "confirmModel": "large-v3"
+    },
+    "speakerIdentity": {
+      "embeddingModel": "pyannote/wespeaker-voxceleb-resnet34-LM",
+      "matchThreshold": 0.55
+    },
+    "exportedAt": "2026-05-03T19:12:00.000Z"
+  },
+  "speakers": [
+    {
+      "key": "S1",
+      "label": "S1",
+      "globalSpeakerId": 1,
+      "globalLabel": "S1",
+      "name": "Sam Sample",
+      "matchSimilarity": 0.82,
+      "matchMethod": "auto"
+    },
+    {
+      "key": "S2",
+      "label": "S2",
+      "globalSpeakerId": 7,
+      "globalLabel": "S7",
+      "name": null,
+      "matchSimilarity": 0.41,
+      "matchMethod": "new"
+    }
+  ],
+  "utterances": [
+    {
+      "index": 0,
+      "speakerKey": "S1",
+      "startMs": 0,
+      "endMs": 9800,
+      "text": "So the question we should settle tonight is whether the sauna renovation happens before or after the midsummer party."
+    },
+    {
+      "index": 1,
+      "speakerKey": "S2",
+      "startMs": 10200,
+      "endMs": 24100,
+      "text": "Before, obviously. If the benches are torn out in June we will be hosting thirty people around a construction site, and half of them are coming specifically for the sauna."
+    },
+    {
+      "index": 2,
+      "speakerKey": "S1",
+      "startMs": 24600,
+      "endMs": 40300,
+      "text": "The carpenter said the aspen panels have a six week lead time though, and he cannot start the frame work before the panels arrive because he wants to fit everything in one visit."
+    },
+    {
+      "index": 3,
+      "speakerKey": "S2",
+      "startMs": 40900,
+      "endMs": 55400,
+      "text": "Then we order the panels tomorrow morning. Six weeks from now is the second of June, that still leaves almost three weeks of slack before the party weekend."
+    },
+    {
+      "index": 4,
+      "speakerKey": "S1",
+      "startMs": 56000,
+      "endMs": 73800,
+      "text": "There is also the stove decision. The old wood stove technically passes inspection but the inspector called it a museum piece, and if we replace it later the panels around the chimney shield have to come off again."
+    },
+    {
+      "index": 5,
+      "speakerKey": "S2",
+      "startMs": 74200,
+      "endMs": 89100,
+      "text": "Let us not do the thing where we save eight hundred euros now and pay double next spring. Replace the stove in the same renovation, one dust storm instead of two."
+    },
+    {
+      "index": 6,
+      "speakerKey": "S1",
+      "startMs": 89700,
+      "endMs": 104500,
+      "text": "Fine, I will ask for a combined quote. The continuous heating model needs a bigger safety clearance though, so the bench layout might have to shrink by ten centimeters on the stove side."
+    },
+    {
+      "index": 7,
+      "speakerKey": "S2",
+      "startMs": 105100,
+      "endMs": 121600,
+      "text": "Ten centimeters is nothing, nobody has ever complained that the upper bench is too wide. What I do care about is keeping the little window, the evening light through it is the whole point of the room."
+    },
+    {
+      "index": 8,
+      "speakerKey": "S1",
+      "startMs": 122200,
+      "endMs": 138900,
+      "text": "The window stays, the carpenter actually suggested enlarging it slightly since the wall opens up anyway. He also floated heat treated alder for the benches instead of aspen, apparently it darkens less over the years."
+    },
+    {
+      "index": 9,
+      "speakerKey": "S2",
+      "startMs": 139400,
+      "endMs": 152800,
+      "text": "As long as it does not smell like a furniture showroom when it heats up. Ask him for a sample piece we can throw water on before we commit to a full room of it."
+    },
+    {
+      "index": 10,
+      "speakerKey": "S1",
+      "startMs": 153300,
+      "endMs": 168200,
+      "text": "Good idea. So the decision list for tomorrow is order the panels, request the combined quote with the stove, ask for an alder sample, and confirm he can be done by the first week of June."
+    },
+    {
+      "index": 11,
+      "speakerKey": "S2",
+      "startMs": 168800,
+      "endMs": 184000,
+      "text": "And book the electrician for the new lighting at the same time, because last time we left that to the end and sat in the dark for a month. Write that one down twice."
+    },
+    {
+      "index": 12,
+      "speakerKey": "S1",
+      "startMs": 184600,
+      "endMs": 199300,
+      "text": "Noted twice. If the panel delivery slips past midsummer we fall back to plan B, which is cleaning the old sauna properly and hanging a curtain over the ugly corner like every year."
+    },
+    {
+      "index": 13,
+      "speakerKey": "S2",
+      "startMs": 199900,
+      "endMs": 214700,
+      "text": "The curtain has honestly done more for that room than any renovation ever will, but yes, agreed. Panels first, party second, museum stove to the summer flea market."
+    },
+    {
+      "index": 14,
+      "speakerKey": "S1",
+      "startMs": 215300,
+      "endMs": 228600,
+      "text": "Somebody will pay real money for that stove too, it is cast iron from the sixties. I will photograph it before the carpenter rips it out so we can list it early."
+    },
+    {
+      "index": 15,
+      "speakerKey": "S2",
+      "startMs": 229100,
+      "endMs": 240500,
+      "text": "Deal. Now turn this recording off and let us go measure the bench wall before we forget which dimension we argued about."
+    }
+  ]
+}

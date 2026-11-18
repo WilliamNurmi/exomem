@@ -1,0 +1,44 @@
+[
+  {
+    "uid": "page_home",
+    "title": "Home",
+    "edit-time": 1700000000000,
+    "create-time": 1699999999000,
+    "children": [
+      {
+        "uid": "block_a",
+        "string": "Hello [[Target]]",
+        "edit-time": 1700000001000,
+        "refs": [
+          { "uid": "page_target" }
+        ],
+        ":block/refs": [
+          { ":block/uid": "page_target" }
+        ]
+      },
+      {
+        "uid": "block_b",
+        "string": "{{embed: ((block_c))}}",
+        "edit-time": 1700000002000,
+        "refs": [
+          { "uid": "block_c" }
+        ],
+        ":block/refs": [
+          { ":block/uid": "block_c" }
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "page_target",
+    "title": "Target",
+    "edit-time": 1700000003000,
+    "children": [
+      {
+        "uid": "block_c",
+        "string": "Target block content",
+        "edit-time": 1700000004000
+      }
+    ]
+  }
+]

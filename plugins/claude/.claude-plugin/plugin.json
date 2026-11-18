@@ -1,0 +1,21 @@
+{
+  "name": "exomemory",
+  "displayName": "Exomemory",
+  "description": "Let your assistant draw on your messages, notes and voice memos across platforms: past decisions, recommendations and ideas, with dated excerpts and source links.",
+  "author": {
+    "name": "Gevolut Oy",
+    "email": "hello@exomem.io",
+    "url": "https://exomem.io"
+  },
+  "homepage": "https://exomem.io",
+  "repository": "https://github.com/WilliamNurmi/exomemory-plugin",
+  "license": "MIT",
+  "keywords": ["second brain", "personal knowledge base", "message history search", "notes search", "voice memos", "WhatsApp", "Messenger", "iMessage", "Telegram", "Obsidian", "Notion", "Apple Notes", "self-hosted"],
+  "documentationUrl": "https://exomem.io/docs",
+  "supportUrl": "https://exomem.io/support",
+  "privacyPolicyUrl": "https://exomem.io/privacy",
+  "termsOfServiceUrl": "https://exomem.io/terms",
+  "icon": "./assets/icon.png",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

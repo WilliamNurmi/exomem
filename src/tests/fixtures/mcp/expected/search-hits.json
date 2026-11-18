@@ -1,0 +1,20 @@
+{
+  "hits": [
+    {
+      "recordTypeKey": "note_page",
+      "sourceKey": "mcp_fixture_roam",
+      "chunkTypeKey": "page_rendered_section",
+      "chunkIndex": 0,
+      "chunkText": "# Main Ideas\n\nSee Secondary Page.",
+      "textChunkSources": 1
+    },
+    {
+      "recordTypeKey": "note_page",
+      "sourceKey": "mcp_fixture_roam",
+      "chunkTypeKey": "page_rendered_section",
+      "chunkIndex": 1,
+      "chunkText": "Referenced block: Child insight.",
+      "textChunkSources": 1
+    }
+  ]
+}
