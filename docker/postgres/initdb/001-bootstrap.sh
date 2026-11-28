@@ -32,6 +32,10 @@ END
 \$\$;
 SQL
 
+# Installing vector needs a superuser. With it in template1, databases the app role creates
+# later (test scratch databases) inherit it.
+psql --username "${POSTGRES_USER}" --dbname template1 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+
 createdb --username "${POSTGRES_USER}" --owner "${role_name}" "${primary_db}"
 createdb --username "${POSTGRES_USER}" --owner "${role_name}" "${shadow_db}"
 
