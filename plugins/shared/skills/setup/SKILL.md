@@ -47,10 +47,11 @@ Check, and report in one short table:
 
 Done already if an Exomem checkout exists and `pnpm project:doctor` passes there.
 
-Install with the steps on https://exomem.io/setup (section 1). They install a
-pinned Exomem release and verify its checksum before anything from it runs. Show
-each command and what it does, run it only with the user's approval, and stop if
-the checksum check does not report the release as verified.
+Install Exomem 0.1.0 with the steps on https://exomem.io/setup (section 1). They
+fetch tag `v0.1.0` and check that the checkout is commit
+`462c6bc3867bcc347fe115bc60aafa966f0069aa` before anything from it runs. The
+commit id is git's checksum over every file in the release: stop if it differs.
+Show each command and what it does, and run it only with the user's approval.
 
 Embeddings (needed for meaning-based search):
 
