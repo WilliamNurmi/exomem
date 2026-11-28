@@ -47,10 +47,21 @@ Check, and report in one short table:
 
 Done already if an Exomem checkout exists and `pnpm project:doctor` passes there.
 
+This plugin version installs Exomem 0.1.0: tag `v0.1.0`, commit
+`462c6bc3867bcc347fe115bc60aafa966f0069aa`. The commit id is git's checksum over
+every file in the release. Verify it before running anything from the checkout,
+and stop if it differs.
+
 ```sh
-git clone https://github.com/WilliamNurmi/exomem.git ~/Exomem
+git clone --branch v0.1.0 --depth 1 https://github.com/WilliamNurmi/exomem.git ~/Exomem
 cd ~/Exomem
-pnpm project:setup      # .env, dependencies, local Postgres in Docker, migrations
+test "$(git rev-parse HEAD)" = "462c6bc3867bcc347fe115bc60aafa966f0069aa" && echo "Exomem 0.1.0 verified" || echo "Checksum mismatch: stop"
+```
+
+Only after it prints `Exomem 0.1.0 verified`:
+
+```sh
+pnpm project:setup      # .env, dependencies from the lockfile, local Postgres in Docker, migrations
 pnpm project:doctor
 ```
 
