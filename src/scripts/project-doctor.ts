@@ -15,7 +15,7 @@ import {
   resolveSetupMode,
 } from './project-support';
 import { detectSourcePresence } from '../sources/presence';
-import { listImplementedSources } from '../sources/registry';
+import { listImportableSources } from '../sources/registry';
 
 const main = async (): Promise<void> => {
   requireEnvFile();
@@ -96,7 +96,7 @@ const reportMcpToken = (environment: Readonly<Record<string, string | undefined>
 };
 
 const reportSourceExports = (dataDirectory: string): void => {
-  const presentKeys = listImplementedSources()
+  const presentKeys = listImportableSources()
     .map((definition) => ({
       definition,
       presence: detectSourcePresence(definition, {

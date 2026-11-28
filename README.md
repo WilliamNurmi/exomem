@@ -41,7 +41,8 @@ To do it by hand, follow [Quick Start](#quick-start-fresh-clone-compose-local) b
 
 ## What works today
 
-- **Sources**: importers for Facebook Messenger, Twitter/X, Roam Research, Obsidian (incremental vault sync) and personal voice recordings (transcript artifacts), plus MVP importers for WhatsApp, Telegram, Apple Messages, Apple Notes and Notion.
+- **Sources**: importers for Facebook Messenger, Twitter/X, Roam Research and Obsidian (incremental vault sync), plus MVP importers for WhatsApp, Telegram, Apple Messages, Apple Notes and Notion.
+  - Voice recordings are imported from transcripts written by a separate transcription pipeline; Exomem does not transcribe audio itself (`docs/sources/recordings/recordings.md`).
   - Exports are stored as-is, then normalised into versioned record records, chunked and embedded.
   - `docs/sources.md` lists every source with its export playbook;
   - `pnpm sources:status` shows what is on this machine.
@@ -104,6 +105,7 @@ A roughly prioritised list of what is done and what comes next.
     - MVP importer for the Markdown & CSV export (`pnpm ingest:notion`)
     - database CSVs and the API still open
   - [ ] Discord
+  - [ ] Apple Voice Memos: import the transcripts Apple keeps with each memo, so voice memos work without a transcription pipeline of your own. First check where recent iOS and macOS versions store them and in what format
   - [ ] Apple Music play history
   - [ ] Apple Photos — the record body is the photo's searchable text (caption, OCR, face names); the image itself is served through the `exomem://asset` resource and `get` thumbnails (see `docs/agent-interface-spec.md`, Resources)
 - [ ] Receipts mode & X.com app

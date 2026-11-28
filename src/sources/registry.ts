@@ -4,7 +4,9 @@
 // and the setup skill reads it (through `pnpm sources:status --json` and
 // `pnpm sources:guide <key>`) to walk a new user through exports.
 
-export type SourceStatus = 'implemented' | 'export-only';
+// 'needs-external-tool': Exomem imports it, but producing its input takes a tool Exomem does not ship;
+// the source's ingest.requirements names the tool.
+export type SourceStatus = 'implemented' | 'needs-external-tool' | 'export-only';
 
 export interface SourceExportPlaybook {
   // One line: what to request and from where.
@@ -210,7 +212,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     categoryKey: 'audio',
     description:
       'Personal voice memo transcripts ingested from transcript artifacts written by an external transcription pipeline.',
-    status: 'implemented',
+    status: 'needs-external-tool',
     dataDirectoryName: 'recordings',
     docs: ['docs/sources/recordings/recordings.md'],
     exportPlaybook: {
@@ -227,7 +229,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
       command: 'pnpm ingest:recordings',
       parameterTarget: 'recordings_ingest',
       requirements:
-        'Needs the external transcription pipeline described in docs/sources/recordings/recordings.md; skip this source unless that pipeline already runs.',
+        'Exomem does not transcribe audio: this needs a transcription pipeline that writes the artifacts described in docs/sources/recordings/recordings.md. Skip this source unless one already runs.',
     },
     presence: {
       kind: 'files-in-configured-directory',
@@ -436,5 +438,5 @@ export const getSourceDefinition = (key: string): SourceDefinition => {
   return definition;
 };
 
-export const listImplementedSources = (): readonly SourceDefinition[] =>
-  SOURCE_REGISTRY.filter((definition) => definition.status === 'implemented');
+export const listImportableSources = (): readonly SourceDefinition[] =>
+  SOURCE_REGISTRY.filter((definition) => definition.status !== 'export-only');

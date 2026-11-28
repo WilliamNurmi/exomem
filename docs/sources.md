@@ -4,13 +4,15 @@ Generated from `src/sources/registry.ts` by `pnpm sources:docs`. Do not edit by 
 
 `pnpm sources:status` shows which of these have exports on this machine and how many records are ingested; `pnpm sources:guide <key>` prints the export playbook for one source.
 
+Status: `implemented` sources import from their export; `needs-external-tool` sources import too, but their input comes from a tool Exomem does not ship (see Requirements); `export-only` sources have no importer yet, so keep the raw export for a future one.
+
 | Key | Source | Status | Ingest | Exports go to | Docs |
 | --- | --- | --- | --- | --- | --- |
 | `facebook_messenger` | Facebook Messenger | implemented | `pnpm ingest:messenger` | Download every ZIP part unchanged into data/facebook/. Do not unzip them. | [docs/sources/facebook/facebook-messenger.md](../docs/sources/facebook/facebook-messenger.md), [docs/sources/facebook/facebook.md](../docs/sources/facebook/facebook.md) |
 | `twitter` | Twitter/X | implemented | `pnpm ingest:twitter` | Download the archive ZIP unchanged into data/twitter/. | [docs/sources/twitter/twitter.md](../docs/sources/twitter/twitter.md), [docs/sources/twitter/export-options.md](../docs/sources/twitter/export-options.md) |
 | `roam_research` | Roam Research | implemented | `pnpm ingest:roam` | Put the downloaded ZIP or the extracted .json file into data/roam/. | [docs/sources/roam/roam.md](../docs/sources/roam/roam.md) |
 | `obsidian` | Obsidian | implemented | `pnpm ingest:obsidian` | OBSIDIAN_VAULT_PATH in .env (absolute path), otherwise data/obsidian/. Re-running pnpm ingest:obsidian picks up edits incrementally. | [docs/sources/obsidian/obsidian.md](../docs/sources/obsidian/obsidian.md), [docs/obsidian-ingestion.md](../docs/obsidian-ingestion.md) |
-| `personal_recordings` | Personal Voice Recordings | implemented | `pnpm ingest:recordings` | data/recordings/transcripts/<YYYY-MM-DD>/<HH-MM-SS>.transcript.json | [docs/sources/recordings/recordings.md](../docs/sources/recordings/recordings.md) |
+| `personal_recordings` | Personal Voice Recordings | needs-external-tool | `pnpm ingest:recordings` | data/recordings/transcripts/<YYYY-MM-DD>/<HH-MM-SS>.transcript.json | [docs/sources/recordings/recordings.md](../docs/sources/recordings/recordings.md) |
 | `whatsapp` | WhatsApp | implemented | `pnpm ingest:whatsapp` | Unzip into data/whatsapp/, one folder or .txt file per chat; the chat title comes from the file or folder name. Then run pnpm ingest:whatsapp --primary-user-name="<your name as it appears in the chats>". | [docs/sources/whatsapp/whatsapp.md](../docs/sources/whatsapp/whatsapp.md), [docs/sources/whatsapp/export-options.md](../docs/sources/whatsapp/export-options.md) |
 | `telegram` | Telegram | implemented | `pnpm ingest:telegram` | Move the export folder (it contains result.json) into data/telegram/. Then run pnpm ingest:telegram --primary-user-name="<your Telegram name>". | [docs/sources/telegram/telegram.md](../docs/sources/telegram/telegram.md), [docs/sources/telegram/export-options.md](../docs/sources/telegram/export-options.md) |
 | `signal` | Signal | export-only | — | Keep the raw export unchanged in data/signal/ so a future ingester can read it. | [docs/sources/signal/export-options.md](../docs/sources/signal/export-options.md) |
@@ -81,7 +83,7 @@ Ingests transcript artifacts produced by a separate transcription pipeline, not 
 - Arrival: As fast as the transcriber processes audio.
 - Placement: data/recordings/transcripts/<YYYY-MM-DD>/<HH-MM-SS>.transcript.json
 - Ingest: `pnpm ingest:recordings` (parameters: target `recordings_ingest` in docs/configuration.md)
-- Requirements: Needs the external transcription pipeline described in docs/sources/recordings/recordings.md; skip this source unless that pipeline already runs.
+- Requirements: Exomem does not transcribe audio: this needs a transcription pipeline that writes the artifacts described in docs/sources/recordings/recordings.md. Skip this source unless one already runs.
 
 ### WhatsApp (`whatsapp`)
 

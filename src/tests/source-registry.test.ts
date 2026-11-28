@@ -11,7 +11,7 @@ import { recordingsIngestor } from '../ingestion/recordings/ingester';
 import { roamIngestor } from '../ingestion/roam/ingester';
 import { twitterIngestor } from '../ingestion/twitter/ingester';
 import { detectSourcePresence } from '../sources/presence';
-import { getSourceDefinition, listImplementedSources, SOURCE_REGISTRY } from '../sources/registry';
+import { getSourceDefinition, listImportableSources, SOURCE_REGISTRY } from '../sources/registry';
 import { renderSourcesDocument } from '../sources/render';
 
 const REPOSITORY_ROOT = resolve(process.cwd());
@@ -44,12 +44,12 @@ void test('every registry doc exists and every docs/sources/<source>/*.md is ref
   });
 });
 
-void test('implemented sources map to package scripts, parameter targets and default directories', () => {
+void test('importable sources map to package scripts, parameter targets and default directories', () => {
   const packageScripts = (JSON.parse(readFileSync(join(REPOSITORY_ROOT, 'package.json'), 'utf8')) as {
     readonly scripts: Readonly<Partial<Record<string, string>>>;
   }).scripts;
 
-  listImplementedSources().forEach((definition) => {
+  listImportableSources().forEach((definition) => {
     assert.ok(definition.ingest !== undefined, `${definition.key} has an ingest entry`);
 
     const scriptName = definition.ingest.command.replace(/^pnpm /u, '');
@@ -73,7 +73,15 @@ void test('ingesters take their identity from the registry', () => {
     assert.equal(ingestor.sourceName, definition.displayName);
     assert.equal(ingestor.sourceCategoryKey, definition.categoryKey);
     assert.equal(ingestor.sourceDescription, definition.description);
-    assert.equal(definition.status, 'implemented');
+    assert.notEqual(definition.status, 'export-only');
+  });
+});
+
+void test('sources that need an external tool name it in their requirements', () => {
+  const needingTools = SOURCE_REGISTRY.filter((definition) => definition.status === 'needs-external-tool');
+
+  needingTools.forEach((definition) => {
+    assert.ok((definition.ingest?.requirements ?? '').length > 0, `${definition.key} states what it needs`);
   });
 });
 

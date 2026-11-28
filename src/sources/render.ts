@@ -9,6 +9,8 @@ export const renderSourcesDocument = (): string =>
     '',
     '`pnpm sources:status` shows which of these have exports on this machine and how many records are ingested; `pnpm sources:guide <key>` prints the export playbook for one source.',
     '',
+    'Status: `implemented` sources import from their export; `needs-external-tool` sources import too, but their input comes from a tool Exomem does not ship (see Requirements); `export-only` sources have no importer yet, so keep the raw export for a future one.',
+    '',
     '| Key | Source | Status | Ingest | Exports go to | Docs |',
     '| --- | --- | --- | --- | --- | --- |',
     ...SOURCE_REGISTRY.map(renderSourceRow),
