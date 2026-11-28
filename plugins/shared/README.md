@@ -26,7 +26,7 @@ This repository is generated from the Exomem source repository
 | `.claude-plugin/plugin.json`, `.mcp.json` | Claude plugin manifest and its MCP server entry |
 | `.claude-plugin/marketplace.json` | Lets Claude Code install the plugin straight from this repository |
 | `plugin.json`, `mcp.json` | OpenAI (ChatGPT and Codex) plugin manifest and its MCP server entry |
-| `assets/icon.png` | Icon |
+| `assets/` | Listing icon |
 
 ## What it runs, sends and fetches
 

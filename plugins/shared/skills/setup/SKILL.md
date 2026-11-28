@@ -70,7 +70,8 @@ Run `pnpm sources:status --json`. Offer the sources with `status: "implemented"`
 first, saying for each whether an export is already on disk (`exportPresent`)
 and how many records are imported (`ingestedRecordCount`). Then list the `export-only` sources honestly: Exomem
 cannot import them yet, but the user can request the export now, since some take
-days to arrive. Ask which ones to set up.
+days to arrive. Mention a `needs-external-tool` source only together with its `requirements`:
+Exomem imports it, but only from a tool the user already runs. Ask which ones to set up.
 
 ## 4. Get the exports
 
