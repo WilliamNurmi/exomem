@@ -18,22 +18,49 @@ For a supplied revision or bundle, check out and verify the requested commit on 
 Use a separate checkout if switching would disturb local changes. Use the selected checkout's
 own scripts, source registry and docs.
 
-On Windows check `wsl --status` and `wsl --list --verbose`. A fresh PC can need both the WSL
-runtime and a Linux distribution. Use `wsl --install` in elevated PowerShell. If the bootstrap
-command only prints installation instructions or the Store is unavailable over SSH, follow
+## Choose and provision a runtime on Windows
+
+Use the archive owner's existing Windows login for the installation and data. Leave platform-managed
+sandbox accounts under the platform's control. WSL distributions are registered per user.
+Check `wsl --status` and `wsl --list --verbose` in that user's session with a bounded wait. On
+a fresh PC, `wsl.exe` may only display installation instructions. Inventory any accessible,
+persistent Linux guest on this PC and any Docker installation and its active engine.
+
+Prefer a working WSL 2 distribution or an existing Linux VM that can run the checkout, Compose
+and the embedding service. For a VM managed by Hyper-V, VMware or another installed hypervisor,
+verify guest access, persistent disk, a way to stage the selected files, and GPU access if the
+user needs accelerated embeddings. Docker Desktop can supply the Linux container engine. Exomem's
+application scripts also need a usable host shell outside Docker Desktop's internal engine VM.
+
+For a fresh PC, recommend **WSL 2** with Ubuntu by default. WSL 2 provides the Linux kernel used
+by the standard Docker and NVIDIA CUDA setup. If you find WSL 1, propose a separate WSL 2 distro
+or conversion of the existing distro after backing up its data. Choose a different local Linux
+guest when it better meets the workload or WSL 2 is unavailable. Include creating or converting a
+guest, its storage and any reboot in the same proposal as the source choices.
+[Compare WSL versions](https://learn.microsoft.com/en-us/windows/wsl/compare-versions)
+
+After approval, run `wsl --install` through an authorized administrator session belonging to the
+owner. If a different administrator enables the machine-wide runtime, use
+`wsl --install --no-distribution` there and install the distro from the owner's session.
+[WSL installation options](https://learn.microsoft.com/en-us/windows/wsl/basic-commands#install)
+If the bootstrap command only prints installation instructions or the Store is unavailable, follow
 [Microsoft's offline install steps](https://learn.microsoft.com/en-us/windows/wsl/install#offline-install).
 Use the Microsoft-signed WSL MSI for the host architecture with `msiexec /i <path> /qn /norestart`.
 Enable Virtual Machine Platform with `/norestart` and verify the chosen distribution's `.wsl`
 download against the SHA-256 in Microsoft's distribution list.
 
-Coordinate a required restart with the user alongside the source handoff. Reconnect after the
-restart and check the distro list again. If the distro is missing, use `wsl --install -d <distro>`
+If elevation is unavailable, keep only the privileged step pending. Continue selected export
+requests and staging. Give the user the smallest administrator action the platform requires.
+Use the agreed restart window once the installer has run and Windows needs one. On resume, check
+the distro list yourself. If the distro is missing, use `wsl --install -d <distro>`
 or, for the offline path, `wsl --install --from-file <path> --no-launch`.
-Finish first-launch account setup and verify
+Open the distro if first-launch setup is pending. Hand over any interactive credential prompt, then verify
 `wsl --list --verbose` shows version 2 for that distro. Keep the checkout in the Linux user's
 home directory and run Exomem commands there. Verify Docker Compose can reach the daemon and, for
 NVIDIA, that `nvidia-smi` works inside the distro.
 [GPU access in WSL](https://learn.microsoft.com/en-us/windows/ai/directml/gpu-cuda-in-wsl)
+
+## Install and verify Exomem
 
 Check Git, Node 22, the pnpm version in `package.json`, Docker with Compose, and uv for host-native
 embeddings. Check free disk for the selected exports, database and model cache, available RAM inside

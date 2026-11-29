@@ -32,15 +32,24 @@ Choose the next step based on where the user's session is running.
 
 ## Discover the host and sources
 
-- **Checkout.** Follow [Host setup](references/host.md) to locate an existing installation. Reuse
-  it, or choose the default location and clone the verified release or requested revision yourself.
-  Start routine setup within the scope of the request. Ask about a location only if discovery
-  leaves a real choice between existing archives.
-- **Host and data.** Check the OS, available disk, RAM and GPU. Read the selected revision's
-  `docs/sources.md`. Inspect expected export locations and folders the user named. When dependencies
-  are ready, `pnpm --silent sources:status --json` reports detected exports and imported counts.
-  A null count means the database could not be contacted. Check which browser, email and
-  background-wait tools are available. The signed-in browser or inbox can be on another device.
+- **Source discovery on a fresh host.** Use the native file tools first, including PowerShell on
+  Windows before installing WSL. Read `docs/sources.md` from the selected revision, fetching
+  that file directly if the checkout is missing. Identify the archive owner's existing desktop
+  account. An SSH login or sandbox identity may have a different home. Use the owner's authorized
+  workspace and known folders for discovery and staging. If a folder is outside the session's
+  access, include the folder picker or permission the owner needs in the handoff. Resolve their
+  Documents, Downloads and Desktop folders. Inspect likely subfolders such as Sound Recordings
+  and Quick Share, folders the user named, and clearly labelled export, vault or Exomem staging
+  folders in the user profile or workspace. Check names, extensions and structure a few levels deep. Offer
+  plausible matches as candidates. Raw voice recordings can be discovered before transcription.
+- **Host and checkout.** Check the OS, available disk, RAM, GPU and installed prerequisites.
+  Follow [Host setup](references/host.md) to locate an existing installation and choose a suitable
+  runtime. A missing runtime is an installation task. Continue source discovery and prepare the
+  recommended install alongside it. When an existing checkout's dependencies are ready,
+  `pnpm --silent sources:status --json` reports staged exports and imported counts.
+  A null count means the database could not be contacted. Check which browser,
+  email and background-wait tools are available. The signed-in browser or inbox can be on
+  another device.
 - **Likely sources.** Use the conversation, available assistant memory and relevant connected
   sources to find prior choices or platforms the user has mentioned. Keep lookups focused on open
   choices and honor stated exclusions. If Exomem is serving its synthetic demo, use the user's
@@ -48,19 +57,27 @@ Choose the next step based on where the user's session is running.
 
 ## Brief the user and choose sources
 
-After checking the machine, make the first question about the sources the user wants.
+After discovery, offer local imports and fresh exports together. Make the first question about
+the sources the user wants, including sources that require a new download or device backup.
 Ground the choices in what you found on this host. Lead with the recommended sources and scope
 (which account, export or date range) and a short reason. Mention other supported options briefly,
 identifying export-only options and any external tool needed for the recommended sources.
 For example, suggest importing a detected vault while a chat export is being prepared. Mention a
 hardware constraint only if it changes the plan.
 
-Collect outstanding choices with the assistant's question tool. Offer multi-select when supported.
-Otherwise, let the user accept or edit the recommended set in one reply. In that same turn, explain
-how to enable any access actually missing and what it unlocks. Request exports, check delivery
+Collect outstanding choices in one turn. Offer source multi-select when supported. Explain how
+to enable any missing access needed for the proposed sources. Alongside those choices,
+describe any major host change you recommend, why it is needed and its impact (such as enabling
+virtualization, installing a Linux distribution or provisioning a VM, and a possible restart).
+Ask for confirmation of that plan and any restart timing still needed. Let the user select sources
+even if they defer the host change. Reuse approvals already given for the specific change.
+
+After confirmation, perform the install with the platform's available permissions. If a step
+genuinely needs the user, hand off just that action and resume from the observed machine state.
+Start selected browser exports while the installation is pending. Request exports, check delivery
 notifications or transfer personal files only after the user says yes to those sources and actions.
-An explicit request supplies that authorization. If the scope is already clear, continue without a
-question.
+An explicit request supplies that authorization. If the sources and host changes are already
+agreed, continue directly.
 
 ## Request and collect
 
@@ -89,8 +106,10 @@ status. Existing records can still have a newer export to import.
 
 ## Install, import and wait
 
-While providers prepare exports, follow [Host setup](references/host.md) and import ready sources
-using their installed `ingestCommand`, requirements and format notes. Read
+While providers prepare exports, reuse the discovered checkout or clone the verified release or
+requested revision into the default location. Ask about a location only if discovery leaves a
+real choice between existing archives. Follow [Host setup](references/host.md) and import ready
+sources using their installed `ingestCommand`, requirements and format notes. Read
 [Messenger selection](references/messenger.md) when handling multiple Messenger archives or reviewing which
 conversations to include. Keep export-only inputs staged. Personal recordings require an external
 transcriber that produces the documented handoff artifacts.
