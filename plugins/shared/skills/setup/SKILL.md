@@ -40,25 +40,33 @@ update the checkboxes and details in place. Keep only the stages in scope for th
 - [ ] Check the host and system requirements
 - [ ] Identify missing dependencies and confirm any major system changes
 - [ ] Select data sources
-- [ ] Request the selected platform exports
+- [ ] Request and collect exports and backups
 - [ ] Install Exomem and verify the database and embeddings
 - [ ] Import and verify the selected sources
 - [ ] Connect and verify the requested assistant
 
 Mark a stage `[x]` when its stated outcome is confirmed. Add a few words beside an open stage
 to show what is happening, the next check or the specific action needed from the user. Stages
-can overlap. Check off export requests once providers accept them, even while delivery is pending.
+can overlap. Keep collection open while any requested files are still due.
 
 While selection is open, nest one short, comma-separated list per source type under **Select data
 sources**. Use the selected revision's `docs/sources.md` to cover all available choices within
 scope (e.g. messages, notes, recordings, listening history and location). Mark inputs found on
 this host, sources that need an external tool and export-only choices.
 
-Once the user chooses, replace those lists with one line per selected source under **Import and
-verify the selected sources**. Give its current state in plain language, such as “ready to import,”
-“awaiting platform export,” “needs phone backup,” “imported and verified,” “staged for future
-import,” or “deferred by you.” On resume, refresh the checklist from the local setup note and
-the current state of the host and providers.
+Once the user chooses, remove the selection lists. Show each selected source exactly once, with
+a short status under its current stage.
+
+- **Request and collect exports and backups.** List sources that need new files, with statuses
+  such as “needs sign-in,” “awaiting platform export,” or “downloading part 2 of 3.” As soon as
+  all required parts for a source are staged on the archive host, move its line to the import
+  stage. For an export-only source, keep its final status here as “staged for future import.”
+- **Import and verify the selected sources.** Put importable sources here from the start when
+  existing local files cover the user's request. Update each line as it progresses, for example
+  “ready to import,” “needs transcription,” or “imported and verified.”
+
+If a source is blocked or the user defers it, record that on its existing line. On resume,
+reconcile each line with the local setup note, the files on the host and the provider's status.
 
 ## Discover the host and sources
 
