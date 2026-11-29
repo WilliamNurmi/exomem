@@ -10,20 +10,37 @@ Run the work yourself and verify the result for each selected source. Interrupt 
 decisions or actions that need them. For a source addition, connection or resumed run, start at the
 first unfinished step in scope.
 
-## Check the setup before asking the user
+## Check where setup can run
 
-- **Access.** Check for a terminal on the archive host or an SSH connection to it. The visible
-  browser can be on another computer. Check which browser, computer-use, email and background-wait
-  tools this session can use. If a named host is unreachable, include the missing connection detail
-  in the first handoff. With chat access alone, give the
-  [setup page](https://exomem.io/setup) and a handoff with the user's choices for a terminal-enabled
-  assistant.
-- **Host and data.** On the chosen host, check the OS, available disk, RAM and GPU. Use the
-  owner's named checkout or revision, otherwise use the verified release in
-  [Host setup](references/host.md). Read that revision's `docs/sources.md` for supported platforms.
-  Inspect the expected export locations and folders the user named. When dependencies are ready,
-  `pnpm --silent sources:status --json` reports detected exports and imported counts. A null count
-  means the database could not be contacted.
+Choose the next step based on where the user's session is running.
+
+- **ChatGPT web, hosted Dot or hosted Claude Duet.** Exomem needs a computer that can stay online
+  to run the database and embedding service. Direct the user to open ChatGPT Work or Claude Cowork
+  in the desktop app, or to open local Codex or Claude Code. Give them the prompt
+  **Use the Exomemory setup skill to set up Exomem on this computer.**
+  Carry over any other named assistant, host, revision and source choices. End the handoff there.
+- **Regular chat in ChatGPT desktop.** Hand the task to Work with computer use on this computer
+  using available handoff tools. If the session has no such tools, tell the user to select
+  ChatGPT → Work in the desktop app and give them the prompt above with their choices.
+- **Desktop ChatGPT Work or Claude Cowork, local Codex, Claude Code, Hermes, OpenClaw or another agent with computer access.**
+  “Set up Exomem” means the current computer unless the user names another host. Check the model
+  and specifications first. Confirm the intended host if it looks unsuitable, for example a laptop
+  that regularly sleeps or a machine with insufficient memory. Otherwise, continue discovery
+  immediately through the local terminal, a terminal opened with computer use,
+  or SSH to the explicitly named host. If access to that host is unavailable, ask for the specific missing access.
+  Determine installation state from the host itself.
+
+## Discover the host and sources
+
+- **Checkout.** Follow [Host setup](references/host.md) to locate an existing installation. Reuse
+  it, or choose the default location and clone the verified release or requested revision yourself.
+  Start routine setup within the scope of the request. Ask about a location only if discovery
+  leaves a real choice between existing archives.
+- **Host and data.** Check the OS, available disk, RAM and GPU. Read the selected revision's
+  `docs/sources.md`. Inspect expected export locations and folders the user named. When dependencies
+  are ready, `pnpm --silent sources:status --json` reports detected exports and imported counts.
+  A null count means the database could not be contacted. Check which browser, email and
+  background-wait tools are available. The signed-in browser or inbox can be on another device.
 - **Likely sources.** Use the conversation, available assistant memory and relevant connected
   sources to find prior choices or platforms the user has mentioned. Keep lookups focused on open
   choices and honor stated exclusions. If Exomem is serving its synthetic demo, use the user's
@@ -31,18 +48,19 @@ first unfinished step in scope.
 
 ## Brief the user and choose sources
 
-For a fresh setup, give one sentence on what Exomem will do on this host. Summarize the platforms
-this revision can import, mark export-only options, and name any external tool a source requires.
-Lead with the recommended sources and scope (which account, export or date range) and a short reason.
+After checking the machine, make the first question about the sources the user wants.
+Ground the choices in what you found on this host. Lead with the recommended sources and scope
+(which account, export or date range) and a short reason. Mention other supported options briefly,
+identifying export-only options and any external tool needed for the recommended sources.
 For example, suggest importing a detected vault while a chat export is being prepared. Mention a
 hardware constraint only if it changes the plan.
 
 Collect outstanding choices with the assistant's question tool. Offer multi-select when supported.
 Otherwise, let the user accept or edit the recommended set in one reply. In that same turn, explain
-how to enable missing access and what it unlocks. Cover any permission still needed to install,
-request exports, check notifications or transfer files to the archive host.
-Use account automation only after the user says yes to those sources and actions. An explicit
-request supplies that authorization. If the scope is already clear, start work.
+how to enable any access actually missing and what it unlocks. Request exports, check delivery
+notifications or transfer personal files only after the user says yes to those sources and actions.
+An explicit request supplies that authorization. If the scope is already clear, continue without a
+question.
 
 ## Request and collect
 
@@ -96,13 +114,15 @@ handoff. If the session cannot wake itself, save the pending work and give one r
 
 ## Connect the requested assistant
 
-On the archive host, use direct stdio. Inspect existing connections before adding one.
+Carry the user's intended assistant through any desktop handoff. For setup started in ChatGPT,
+use the relay with the Exomem account the user just connected. Check `pnpm link:status`
+and reuse an existing pairing to that account. For a requested direct connection on the archive
+host, inspect the existing MCP configuration and use stdio.
 
 - Codex: `codex mcp add exomem -- pnpm --dir <absolute-checkout> mcp:stdio`
 - Claude Code: `claude mcp add exomem -- pnpm --dir <absolute-checkout> mcp:stdio`
 
-For access through exomem.io, explain which imported sources the relay may serve and how
-`pnpm exposure:set <source> --local-only` restricts one. When the user chooses relay access,
-run `pnpm link:pair` and hand over the approval link and code. Start the link with `pnpm link:start`, or
+If the requested exomem.io connection still needs pairing, run `pnpm link:pair`. Give the user
+the approval link and code, and explain how to confirm the pairing. Start the link with `pnpm link:start`, or
 install a persistent service when requested. Verify `pnpm link:status` and a read from the intended
 assistant. See the checkout's `docs/link.md` for service setup and exposure.

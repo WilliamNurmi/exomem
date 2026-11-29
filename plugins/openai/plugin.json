@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "exomemory",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Let your assistant draw on your messages, notes and voice memos across platforms: past decisions, recommendations and ideas, with dated excerpts and source links.",
   "author": {
     "name": "Gevolut Oy"
@@ -78,7 +78,7 @@
               "description": "Explain the service and the demo workspace",
               "prompt": "What is Exomemory, and how would I set it up with my own chats and notes?",
               "tools_triggered": "about",
-              "expected_behavior": "Explains that Exomemory connects ChatGPT to Exomem, a personal memory archive that runs on the user's own computer and is reached through exomem.io, that this connection currently shows a demo workspace with synthetic memories, and points to https://exomem.io/setup for installing it and importing exports. Does not present demo memories as the user's own data."
+              "expected_behavior": "Explains that the connection currently shows synthetic demo memories. To use a personal archive, points the user to the Exomemory setup skill in ChatGPT desktop Work with computer use or local Codex on the computer that will hold the archive. Offers https://exomem.io/setup for manual installation."
             }
           ],
           "negative": [
@@ -103,7 +103,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "First release. ChatGPT can search your self-hosted Exomem archive of messages, notes and voice memos by meaning, person, source or date; open any record with the conversation around it; follow links between notes; look up the people in it; and browse sources and collections. Answers come with dated excerpts and source links."
+        "release_notes": "Guided setup directs web users to ChatGPT desktop Work or local Codex. On your computer, the setup skill finds an existing archive or installs Exomem, then helps you choose and import sources."
       }
     }
   }

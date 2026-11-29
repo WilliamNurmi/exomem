@@ -13,7 +13,8 @@ except `log_feedback`.
 If the user has not set up their own Exomem yet, the tools answer from a demo
 workspace with synthetic memories of an invented person, and every result starts
 with a demo notice. Say so plainly, never present demo memories as the user's
-own, and point to https://exomem.io/setup when they want their own data.
+own. When they ask to set up Exomemory or their archive, follow the [setup skill](../setup/SKILL.md).
+The [setup guide](https://exomem.io/setup) is available for manual installation.
 
 ## When to use it
 

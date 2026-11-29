@@ -2,10 +2,21 @@
 
 ## Checkout and prerequisites
 
-For a fresh public install, follow section 1 of [exomem.io/setup](https://exomem.io/setup). Fetch
-tag `v0.1.0` and check that `git rev-parse HEAD` equals `462c6bc3867bcc347fe115bc60aafa966f0069aa`
-before running checkout code. Stop on mismatch. For an owner-supplied checkout or bundle, verify the
-requested revision on the target and use its own scripts, source registry and docs.
+Look for a checkout at the user-supplied path, the current workspace's Git root, paths referenced
+by an existing Exomem MCP connection or link service, and `~/Exomem`. On Windows, check WSL's
+distribution list first and inspect those locations in the installed Linux environments as well
+as any Windows-side workspace the user supplied. Identify Exomem by its Git origin or supplied
+bundle and its `project:setup` script. Inspect the revision and local setup mode without printing
+credentials. Prefer the configured archive. Resolve competing configured archives with the user.
+
+For a fresh install, clone into `~/Exomem` in the archive runtime (the Linux user's home on
+Windows). If an unrelated directory occupies that path, choose an unused sibling. For the public
+release, use the clone command in section 1 of [exomem.io/setup](https://exomem.io/setup) with
+the chosen path. Check that tag `v0.1.0` resolves to the checked-out commit
+`462c6bc3867bcc347fe115bc60aafa966f0069aa` before running checkout code. Stop on mismatch.
+For a supplied revision or bundle, check out and verify the requested commit on the target.
+Use a separate checkout if switching would disturb local changes. Use the selected checkout's
+own scripts, source registry and docs.
 
 On Windows check `wsl --status` and `wsl --list --verbose`. A fresh PC can need both the WSL
 runtime and a Linux distribution. Use `wsl --install` in elevated PowerShell. If the bootstrap

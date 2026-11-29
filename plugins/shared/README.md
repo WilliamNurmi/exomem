@@ -47,9 +47,11 @@ This repository is generated from the Exomem source repository
   exomem.io, which keeps it to improve Exomem (detached from your account if you
   delete it). A note must be redacted or contain only limited details you have
   agreed to share.
-- **The setup skill** uses a terminal on your chosen archive host to install
-  Exomem and import the sources you select. With your authorization it can
-  request exports in your browser, check for delivery notifications, and
+- **The setup skill** runs on your computer in ChatGPT Work or Claude Cowork with
+  computer use, local Codex or Claude Code. ChatGPT web, hosted Dot and hosted
+  Claude Duet direct you to a desktop session. Regular ChatGPT desktop chat hands setup to Work. The skill
+  finds or installs Exomem and asks which sources to import. With your authorization
+  it can request exports in your browser, check for delivery notifications, and
   transfer downloads directly to that host. You handle sign-in and MFA.
   An assistant with background waits can follow up as exports arrive.
 
