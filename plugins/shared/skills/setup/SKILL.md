@@ -30,6 +30,36 @@ Choose the next step based on where the user's session is running.
   or SSH to the explicitly named host. If access to that host is unavailable, ask for the specific missing access.
   Determine installation state from the host itself.
 
+## Show setup progress
+
+When you can work on the archive host, start discovery immediately. Include a compact Markdown
+checklist in the first reply reporting what you found and carry it through every subsequent setup answer,
+including questions, waits, handoffs, resumed runs and the final report. Use stable labels and
+update the checkboxes and details in place. Keep only the stages in scope for the user's request.
+
+- [ ] Check the host and system requirements
+- [ ] Identify missing dependencies and confirm any major system changes
+- [ ] Select data sources
+- [ ] Request the selected platform exports
+- [ ] Install Exomem and verify the database and embeddings
+- [ ] Import and verify the selected sources
+- [ ] Connect and verify the requested assistant
+
+Mark a stage `[x]` when its stated outcome is confirmed. Add a few words beside an open stage
+to show what is happening, the next check or the specific action needed from the user. Stages
+can overlap. Check off export requests once providers accept them, even while delivery is pending.
+
+While selection is open, nest one short, comma-separated list per source type under **Select data
+sources**. Use the selected revision's `docs/sources.md` to cover all available choices within
+scope (e.g. messages, notes, recordings, listening history and location). Mark inputs found on
+this host, sources that need an external tool and export-only choices.
+
+Once the user chooses, replace those lists with one line per selected source under **Import and
+verify the selected sources**. Give its current state in plain language, such as “ready to import,”
+“awaiting platform export,” “needs phone backup,” “imported and verified,” “staged for future
+import,” or “deferred by you.” On resume, refresh the checklist from the local setup note and
+the current state of the host and providers.
+
 ## Discover the host and sources
 
 - **Source discovery on a fresh host.** Use the native file tools first, including PowerShell on
@@ -59,9 +89,8 @@ Choose the next step based on where the user's session is running.
 
 After discovery, offer local imports and fresh exports together. Make the first question about
 the sources the user wants, including sources that require a new download or device backup.
-Ground the choices in what you found on this host. Lead with the recommended sources and scope
-(which account, export or date range) and a short reason. Mention other supported options briefly,
-identifying export-only options and any external tool needed for the recommended sources.
+Ground the choices in what you found on this host. Highlight the recommended sources in the
+checklist and give the proposed scope (which account, export or date range) and a short reason.
 For example, suggest importing a detected vault while a chat export is being prepared. Mention a
 hardware constraint only if it changes the plan.
 
