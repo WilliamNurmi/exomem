@@ -1,86 +1,29 @@
-Best overall alternative for “whole account” export
+# Getting WhatsApp history
 
-Extract from device backups (Android/iOS) and export to structured JSON using WhatsApp-Chat-Exporter. This is the closest you can get today to a complete, one-pass export of all chats + message history + metadata + media pointers (vs per-chat manual exports).
+## Local iPhone backup
 
-⸻
+1. Connect the iPhone by USB to the computer making the backup. Unlock it and approve **Trust** on the phone if prompted. Open **Apple Devices** on Windows or **Finder** on Mac, select the phone and open **General**. [Windows backup guide](https://support.apple.com/en-us/108967) · [Mac backup guide](https://support.apple.com/en-us/108796)
+2. Choose the backup to this computer and click **Back Up Now**. Wait for the last backup time to update. Under **Manage Backups**, right-click the completed backup and choose **Show in Explorer** or **Show in Finder**. Select the folder containing `Manifest.plist`, `Manifest.db` and `Status.plist`. [Locate a backup](https://support.apple.com/en-us/108809)
+3. From a checkout on the computer holding the backup, give the exporter that folder. In WSL, `wslpath -u 'C:\path\to\backup'` converts the Explorer path for the Linux shell. An encrypted backup prompts privately for its backup password in an interactive terminal. The exporter reads the manifest and stages WhatsApp files. If the consumer app's `ChatStorage.sqlite` is missing, use an individual chat export. [Encrypted backup reader](https://github.com/jsharkey13/iphone_backup_decrypt)
 
-Export steps (recommended path)
+   ```sh
+   pnpm export:whatsapp "/path/to/completed backup"
+   ```
 
-iOS (iPhone/iPad)
-	1.	Create a local device backup (Finder on macOS; Apple Devices/iTunes on Windows).
-	2.	Extract WhatsApp artefacts from the backup, at minimum:
-	•	ChatStorage.sqlite (primary message history DB)
-	•	Media folders (images/videos/audio/docs) from the WhatsApp app group container
-	3.	Run WhatsApp-Chat-Exporter pointing at the backup to produce:
-	•	JSON (single file or per-chat), and/or
-	•	HTML transcripts (+ optional media copying).
+   When the archive host is elsewhere, stage to a fresh data directory on the backup computer and transfer the resulting `whatsapp/ios/` store directly to the host. The launcher loads the checkout's `.env`, so preserve the per-run data directory explicitly. Keep the full phone backup on the computer that made it.
 
-Android
-	1.	Create/refresh a local WhatsApp backup and copy the WhatsApp folders off the device (notably the backups + media).
-	2.	Collect inputs:
-	•	Backup DB: msgstore.db.crypt14 or msgstore.db.crypt15
-	•	Optional but useful: wa.db (contacts, groups, names)
-	•	Media directory (exchanged files)
-	3.	Decrypt + export using WhatsApp-Chat-Exporter to JSON/HTML.
-	4.	If the user has enabled end-to-end encrypted backups, you’ll need their backup secret (password / key) to decrypt CRYPT15 backups.
+   ```sh
+   EXOMEM_DX_PRESERVE_ENV_KEYS=DATA_DIR DATA_DIR="/path/to/fresh staging" pnpm export:whatsapp "/path/to/completed backup"
+   ```
 
-⸻
+4. Run `pnpm ingest:whatsapp --dry-run` for counts, then `pnpm ingest:whatsapp` to import. The configured embedding endpoint receives transcript text. For local ingestion, use the local embedding service.
 
-Export format (what you get)
+The source directory defaults to `data/whatsapp/`. The exporter stores database files and their SQLite sidecars, available media and supporting WhatsApp content in `ios/objects/` by SHA-256. Each completed snapshot has a file inventory in `ios/snapshots/`. The importer reads the most recently staged inventory at `ios/snapshot.json`. Identical file content shares one local copy. Repeating the two commands imports a later backup. To preview an earlier snapshot, pass its inventory file to `pnpm ingest:whatsapp --source-dir="/path/to/ios/snapshots/<sha256>.json" --dry-run`.
 
-Raw artefacts (best for “raw-first” custody)
-	•	Android
-	•	Encrypted SQLite backup: msgstore.db.crypt14 / msgstore.db.crypt15
-	•	Contact/group DB: wa.db
-	•	Media folders (images/videos/audio/docs).
-	•	WhatsApp’s primary database (msgstore.db) is described as containing message text, calls, and conversation-related details (locations, media filenames, etc.).
-	•	iOS
-	•	ChatStorage.sqlite in the iTunes/Finder backup (primary message history DB).
-	•	Additional iOS-side DBs (contacts/keys) and media folders are also available in the WhatsApp app group container.
+## Individual chats
 
-Exporter output (ingestion-friendly)
+On Android or iPhone, open a conversation, select **Export chat**, choose **Without media**, save the result and unzip it. Pass the transcript or its directory to `pnpm ingest:whatsapp --source-dir="/path/to/chat exports"`. This workflow exports one conversation at a time. WhatsApp's account information report covers account settings and metadata. [WhatsApp export instructions](https://faq.whatsapp.com/1180414079177245/)
 
-WhatsApp-Chat-Exporter can output:
-	•	JSON to a single file (default result.json) or JSON per chat
-	•	HTML transcripts
-	•	Optional “text export similar to WhatsApp’s official export”
-	•	Media copy/move options for output packaging.
+## Android device backups
 
-⸻
-
-Limitations / gotchas
-	1.	WhatsApp’s built-in export is not “whole account”
-
-	•	Export chat is per conversation, and has hard limits:
-	•	10,000 latest messages when including media
-	•	40,000 messages without media
-	•	Only the most recent media is attached (size constrained).
-
-	2.	Backup encryption may block decryption without user-held secrets
-
-	•	WhatsApp offers end-to-end encrypted backups secured by a password or 64‑digit key; WhatsApp and the backup provider can’t read them.
-	•	On Android, enabling this can result in CRYPT15 backups and requires a second secret (password/key) not stored plainly in app folders.
-
-	3.	Official APIs aren’t a solution for personal-history export
-
-	•	The WhatsApp Business Platform / Cloud API is for businesses automating messaging with customers, not for bulk-exporting a consumer account’s historic chats.
-
-⸻
-
-Other alternatives considered
-
-A) “Request account info report” (in-app)
-	•	Useful for account metadata (settings/devices/groups etc.), typically delivered as a ZIP with HTML/JSON, but it’s not a full chat export.
-
-B) Commercial GUI extraction tools
-	•	Example: iPhone Backup Extractor can export WhatsApp data from iPhone backups to PDF/CSV/HTML (good for human reading; often less ideal for structured ingestion vs JSON).
-
-C) Unofficial “linked-device / WhatsApp Web” APIs (third-party)
-	•	Example: Whapi.Cloud states it connects via a linked-device session (QR/pairing like WhatsApp Web) and streams events via HTTP/webhooks.
-	•	Practically: good for forward capture, but brittle as a “download my entire historical account” mechanism and riskier operationally.
-
-⸻
-
-Practical recommendation for Exomem’s ingestion model
-
-Treat the device backup folder + media as the canonical raw input, and use WhatsApp-Chat-Exporter JSON as the normalised/portable intermediate. This preserves re-ingestion ability while giving you a clean JSON payload to map into Collection/Record/MediaAsset.
+A separate tool, WhatsApp-Chat-Exporter, can read supported Android backups with the matching owner-held key and produce JSON or HTML. Exomem's Android input is the per-chat text export. [Upstream exporter](https://github.com/KnugiHK/WhatsApp-Chat-Exporter)

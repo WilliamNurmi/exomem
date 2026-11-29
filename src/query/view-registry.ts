@@ -135,6 +135,14 @@ const RECORD_VIEW_MAPPINGS: readonly RecordViewMapping[] = [
       },
     },
   },
+  ...['apple_messages_chat_transcript', 'whatsapp_chat_transcript'].map((recordTypeKey): RecordViewMapping => ({
+    recordTypeKey,
+    views: {
+      canonical: { chunkTypeKey: 'message_window', fallback: 'bodyText' },
+      rendered: { chunkTypeKey: 'message_window', fallback: 'bodyText' },
+      agent: { derivedFrom: 'rendered', header: true },
+    },
+  })),
   {
     recordTypeKey: 'messenger_message',
     views: {
@@ -215,6 +223,14 @@ const RECORD_VIEW_MAPPINGS: readonly RecordViewMapping[] = [
       },
     },
   },
+  ...['music_track_play', 'podcast_episode_play', 'audiobook_chapter_play'].map((recordTypeKey): RecordViewMapping => ({
+    recordTypeKey,
+    views: {
+      canonical: { chunkTypeKey: 'document_window', fallback: 'bodyText' },
+      rendered: { chunkTypeKey: 'document_window', fallback: 'bodyText' },
+      agent: { derivedFrom: 'rendered', header: true },
+    },
+  })),
   DEFAULT_RECORD_VIEW_MAPPING,
 ];
 

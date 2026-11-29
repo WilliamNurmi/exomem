@@ -34,6 +34,7 @@ model Source {
   updatedAt   DateTime  @updatedAt @db.Timestamptz(3) @map("updated_at")
   deletedAt   DateTime? @db.Timestamptz(3) @map("deleted_at")
 
+  reactionSnapshots ChatReactionSnapshot[]
   importBatches    ImportBatch[]
   rawItems         RawItem[]
   personIdentities PersonIdentity[]
@@ -239,6 +240,7 @@ model Record {
   currentVersion RecordVersion?      @relation("RecordCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
   versions       RecordVersion[]     @relation("RecordVersions")
   participants   RecordParticipant[]
+  reactionObservations ChatReactionObservation[]
   relationsFrom  RecordRelation[]    @relation("RecordRelationsFrom")
   relationsTo    RecordRelation[]    @relation("RecordRelationsTo")
 
@@ -481,4 +483,33 @@ model ChunkEmbedding {
   @@index([profileKey])
   @@index([modelKey, dimensions, chunkTypeKey, profileKey])
   @@map("chunk_embeddings")
+}
+
+model ChatReactionSnapshot {
+  id          BigInt @id @default(autoincrement())
+  sourceId    String @map("source_id") @db.Uuid
+  snapshotKey String @map("snapshot_key")
+  source      Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  observations ChatReactionObservation[]
+
+  @@unique([sourceId, snapshotKey])
+  @@map("chat_reaction_snapshots")
+}
+
+model ChatReactionObservation {
+  recordId    String @map("record_id") @db.Uuid
+  snapshotId  BigInt @map("snapshot_id")
+  locator     String
+  coverage    String
+  continuityKey String? @map("continuity_key")
+  targetAuthor String? @map("target_author")
+  targetParts Json @map("target_parts")
+  observed    Json
+  effective   Json
+  record      Record @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  snapshot    ChatReactionSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@id([recordId, snapshotId])
+  @@index([effective(ops: JsonbPathOps)], type: Gin, map: "chat_reaction_lookup")
+  @@map("chat_reaction_observations")
 }

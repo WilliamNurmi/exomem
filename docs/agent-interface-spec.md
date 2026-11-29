@@ -441,6 +441,8 @@ Supports opening either a whole record or a specific **passageRef** returned by 
   include?: {
     metadata?: boolean;
     participants?: boolean;
+    reactions?: boolean;             // effective observed and retained reactions on the message
+    reactionSnapshot?: string;       // read that source snapshot's observation instead of the latest
     relationsSummary?: boolean;      // counts by relationTypeKey in/out
     rawProvenance?: boolean;         // raw items + import batch/run ids
     assets?: boolean;                // record_version_assets + media_assets as exomem://asset URIs; thumbnails of the first 4 images also arrive as image content blocks
@@ -512,6 +514,14 @@ Supports opening either a whole record or a specific **passageRef** returned by 
   };
 
   related?: {
+    reactions?: {
+      snapshot: string; coverage: string; locator: string;
+      items: Array<{
+        emoji: string; actor: string | null; actorKey: string | null; at: string | null;
+        status: "observed" | "retained"; snapshot: string;
+        part?: string; eventId?: string; actorSnapshot?: string; timeSnapshot?: string;
+      }>;
+    };
     participants?: Array<{ personId: string; displayName?: string; roleKey: string }>;
     assets?: Array<{
       id: string;
@@ -675,6 +685,7 @@ Purpose: timeline browsing, thread browsing, “all track plays during X”, “
 ```ts
 {
   filter?: ExomemFilter;
+  reaction?: { emoji?: string; actor?: string; actorKey?: string; status?: "observed"|"retained" };
   sort?: "occurredAt_asc"|"occurredAt_desc"|"startAt_asc"|"startAt_desc";
   limit?: number;                  // default 50
   cursor?: string;
@@ -682,6 +693,8 @@ Purpose: timeline browsing, thread browsing, “all track plays during X”, “
   textView?: "canonical"|"rendered";
 }
 ```
+
+The reaction constraint matches all supplied fields on a single current reaction, including targets with only media. Use `reaction: {}` to find messages with any effective reaction. `observed` means supplied by the snapshot. `retained` means the available export evidence supports keeping a prior observation. The actor key is source-specific. Reopening a result with `include.reactions` supplies its snapshot and available evidence. A target without an observation for the requested snapshot omits the related reactions section.
 
 **Output**
 

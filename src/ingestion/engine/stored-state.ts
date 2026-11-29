@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 import { groupByKey } from './grouping';
 import { buildChunkFingerprintByVersionId } from './planner';
@@ -12,21 +12,24 @@ import {
 } from './types';
 
 export const loadStoredSyncState = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly scope: SyncScope;
-    readonly embeddingModelKey: string;
+    readonly embeddingModelKey?: string;
   }
 ): Promise<SyncStoredState> => {
   const { sourceId, scope } = input;
   const storedRecords = await loadStoredRecords(prisma, { sourceId, scope });
   const chunkTupleRows = await loadStoredChunkTuples(prisma, { sourceId, scope });
-  const chunkIdsMissingEmbeddingByVersionId = await loadChunkIdsMissingEmbedding(prisma, {
-    sourceId,
-    scope,
-    embeddingModelKey: input.embeddingModelKey,
-  });
+  const chunkIdsMissingEmbeddingByVersionId =
+    input.embeddingModelKey === undefined
+      ? {}
+      : await loadChunkIdsMissingEmbedding(prisma, {
+          sourceId,
+          scope,
+          embeddingModelKey: input.embeddingModelKey,
+        });
   const latestRawItemBySourcePathByType = await loadLatestRawItemsByType(prisma, {
     sourceId,
     rawItemTypeKeys: scope.rawItemTypeKeys,
@@ -60,7 +63,7 @@ const buildSignatureSqlExpression = (scope: SyncScope): Prisma.Sql => {
 };
 
 const loadStoredRecords = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly scope: SyncScope;
@@ -118,7 +121,7 @@ const loadStoredRecords = async (
 };
 
 const loadStoredChunkTuples = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly scope: SyncScope;
@@ -177,7 +180,7 @@ const loadStoredChunkTuples = async (
 };
 
 const loadChunkIdsMissingEmbedding = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly scope: SyncScope;
@@ -223,7 +226,7 @@ const loadChunkIdsMissingEmbedding = async (
 };
 
 const loadLatestRawItemsByType = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly rawItemTypeKeys: readonly string[];
@@ -251,7 +254,7 @@ const loadLatestRawItemsByType = async (
   }, Promise.resolve({}));
 
 const loadLatestRawItemsBySourcePath = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly rawTypeKey: string;
@@ -287,7 +290,7 @@ const loadLatestRawItemsBySourcePath = async (
 };
 
 const loadStoredRelations = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   input: {
     readonly sourceId: string;
     readonly scope: SyncScope;

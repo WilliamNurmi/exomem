@@ -2,6 +2,8 @@ export const CHAT_EXPORT_FORMATS = ['whatsapp', 'telegram', 'apple_messages'] as
 
 export type ChatExportFormat = (typeof CHAT_EXPORT_FORMATS)[number];
 
+export type MessengerAdaptedChatFormat = Exclude<ChatExportFormat, 'apple_messages'>;
+
 export const isChatExportFormat = (value: string): value is ChatExportFormat =>
   (CHAT_EXPORT_FORMATS as readonly string[]).includes(value);
 

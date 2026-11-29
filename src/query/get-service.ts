@@ -1,4 +1,6 @@
+import { getChatReactions, type ReactionSummary } from './chat-reactions';
 import { PrismaClient } from '@prisma/client';
+import { posix } from 'node:path';
 
 import { assembleChunkReadSections } from '../retrieval/chunk-read-view';
 
@@ -8,6 +10,7 @@ import { decodePassageRef, encodePassageRef } from './passage-ref';
 import {
   resolveRecordWithVersion,
   resolveVersionFromChunk,
+  type ResolvedRecordWithVersion,
 } from './refs';
 import { formatRecordResourceUri } from './resource-uri';
 import {
@@ -108,6 +111,51 @@ export const createGetService = (input: {
   };
 };
 
+const visibleRecordMetadata = async (
+  prisma: PrismaClient,
+  record: { readonly id: string; readonly recordTypeKey: string; readonly metadata: unknown },
+  request: GetRequest,
+  relatedReactions?: ReactionSummary
+): Promise<unknown> => {
+  if (!request.include?.metadata) return undefined;
+  const metadata = toMetadataRecord(record.metadata);
+  if (record.recordTypeKey !== 'apple_message' || metadata.has_reactions !== true)
+    return record.metadata;
+  // The record flag describes current reactions even when the caller opens an older snapshot.
+  const current =
+    (request.include.reactionSnapshot ? undefined : relatedReactions) ??
+    (await getChatReactions(prisma, record.id, undefined, request.exclude?.collectionIds));
+  return { ...metadata, has_reactions: Boolean(current?.items.length) };
+};
+
+const visibleAttachmentMetadata = (attachment: unknown): unknown => {
+  if (attachment === null || typeof attachment !== 'object' || Array.isArray(attachment)) {
+    return attachment;
+  }
+  return Object.fromEntries(
+    Object.entries(attachment).map(([key, value]) => [
+      key,
+      (key === 'filename' || key === 'name') && typeof value === 'string'
+        ? posix.basename(value)
+        : value,
+    ]),
+  );
+};
+
+const visibleVersionMetadata = (
+  resolved: ResolvedRecordWithVersion,
+  request: GetRequest,
+): unknown => {
+  if (!request.include?.metadata) return undefined;
+  const metadata = resolved.version.metadata;
+  if (resolved.record.recordTypeKey !== 'apple_message') return metadata;
+  // Historical Apple Messages versions can carry full native paths in both attachment names.
+  const fields = toMetadataRecord(metadata);
+  return Array.isArray(fields.attachments)
+    ? { ...fields, attachments: fields.attachments.map(visibleAttachmentMetadata) }
+    : metadata;
+};
+
 const openByRecordRef = async (input: {
   readonly prisma: PrismaClient;
   readonly request: GetRequest;
@@ -138,6 +186,7 @@ const openByRecordRef = async (input: {
     recordId: resolved.record.id,
     recordVersionId: resolved.version.id,
     include: input.request.include,
+    exclude: input.request.exclude,
   });
   const format = normalizeReadFormat(input.request.format);
   const responseText = format.includeText
@@ -173,7 +222,7 @@ const openByRecordRef = async (input: {
       recordTypeKey: resolved.record.recordTypeKey,
       modality: resolved.record.modality,
       occurredAt: resolved.record.occurredAt?.toISOString(),
-      metadata: input.request.include?.metadata ? resolved.record.metadata : undefined,
+      metadata: await visibleRecordMetadata(input.prisma, resolved.record, input.request, related?.reactions),
     },
     version: {
       id: resolved.version.id,
@@ -185,7 +234,7 @@ const openByRecordRef = async (input: {
       durationMs: resolved.version.durationMs ?? undefined,
       localTimezone: normalizeNullableString(resolved.version.localTimezone),
       localUtcOffsetMinutes: resolved.version.localUtcOffsetMinutes ?? undefined,
-      metadata: input.request.include?.metadata ? resolved.version.metadata : undefined,
+      metadata: visibleVersionMetadata(resolved, input.request),
     },
     text: responseText,
     sections: format.includeSections ? paginatedSections.sections : undefined,
@@ -251,6 +300,7 @@ const openByPassageRef = async (input: {
     recordId: resolved.record.id,
     recordVersionId: resolved.version.id,
     include: input.request.include,
+    exclude: input.request.exclude,
   });
   const responseText = format.includeText
     ? renderMarkdownForView({
@@ -285,7 +335,7 @@ const openByPassageRef = async (input: {
       recordTypeKey: resolved.record.recordTypeKey,
       modality: resolved.record.modality,
       occurredAt: resolved.record.occurredAt?.toISOString(),
-      metadata: input.request.include?.metadata ? resolved.record.metadata : undefined,
+      metadata: await visibleRecordMetadata(input.prisma, resolved.record, input.request, related?.reactions),
     },
     version: {
       id: resolved.version.id,
@@ -297,7 +347,7 @@ const openByPassageRef = async (input: {
       durationMs: resolved.version.durationMs ?? undefined,
       localTimezone: normalizeNullableString(resolved.version.localTimezone),
       localUtcOffsetMinutes: resolved.version.localUtcOffsetMinutes ?? undefined,
-      metadata: input.request.include?.metadata ? resolved.version.metadata : undefined,
+      metadata: visibleVersionMetadata(resolved, input.request),
     },
     text: responseText,
     focusPassageRef: input.passageRef,
@@ -351,6 +401,7 @@ const openByTextChunkId = async (input: {
     recordId: resolved.record.id,
     recordVersionId: resolved.version.id,
     include: input.request.include,
+    exclude: input.request.exclude,
   });
   const responseText = format.includeText
     ? renderMarkdownForView({
@@ -388,7 +439,7 @@ const openByTextChunkId = async (input: {
       recordTypeKey: resolved.record.recordTypeKey,
       modality: resolved.record.modality,
       occurredAt: resolved.record.occurredAt?.toISOString(),
-      metadata: input.request.include?.metadata ? resolved.record.metadata : undefined,
+      metadata: await visibleRecordMetadata(input.prisma, resolved.record, input.request, related?.reactions),
     },
     version: {
       id: resolved.version.id,
@@ -400,7 +451,7 @@ const openByTextChunkId = async (input: {
       durationMs: resolved.version.durationMs ?? undefined,
       localTimezone: normalizeNullableString(resolved.version.localTimezone),
       localUtcOffsetMinutes: resolved.version.localUtcOffsetMinutes ?? undefined,
-      metadata: input.request.include?.metadata ? resolved.version.metadata : undefined,
+      metadata: visibleVersionMetadata(resolved, input.request),
     },
     text: responseText,
     focusPassageRef:
@@ -831,6 +882,7 @@ const buildCitationLabel = (input: {
       ? undefined
       : new Date(Number(input.endMs)).toISOString();
   const messengerLike =
+    input.recordTypeKey === 'whatsapp_chat_transcript' ||
     input.recordTypeKey === 'messenger_thread_transcript' ||
     input.recordTypeKey === 'messenger_message' ||
     input.recordTypeKey === 'twitter_dm_transcript' ||
@@ -1228,30 +1280,41 @@ const buildRelatedBlock = async (input: {
   readonly recordId: string;
   readonly recordVersionId: string;
   readonly include: GetRequest['include'] | undefined;
+  readonly exclude: GetRequest['exclude'];
 }): Promise<GetResponse['related']> => {
   if (input.include === undefined) {
     return undefined;
   }
 
-  const [participants, assets, locations, relationsSummary, rawProvenance] = await Promise.all([
-    input.include.participants
-      ? fetchParticipants(input.prisma, input.recordId)
-      : Promise.resolve(undefined),
-    input.include.assets
-      ? fetchAssets(input.prisma, input.recordVersionId)
-      : Promise.resolve(undefined),
-    input.include.locations
-      ? fetchLocations(input.prisma, input.recordVersionId)
-      : Promise.resolve(undefined),
-    input.include.relationsSummary
-      ? fetchRelationsSummary(input.prisma, input.recordId)
-      : Promise.resolve(undefined),
-    input.include.rawProvenance
-      ? fetchRawProvenance(input.prisma, input.recordVersionId)
-      : Promise.resolve(undefined),
-  ]);
+  const [participants, assets, locations, relationsSummary, rawProvenance, reactions] =
+    await Promise.all([
+      input.include.participants
+        ? fetchParticipants(input.prisma, input.recordId)
+        : Promise.resolve(undefined),
+      input.include.assets
+        ? fetchAssets(input.prisma, input.recordVersionId)
+        : Promise.resolve(undefined),
+      input.include.locations
+        ? fetchLocations(input.prisma, input.recordVersionId)
+        : Promise.resolve(undefined),
+      input.include.relationsSummary
+        ? fetchRelationsSummary(input.prisma, input.recordId)
+        : Promise.resolve(undefined),
+      input.include.rawProvenance
+        ? fetchRawProvenance(input.prisma, input.recordVersionId)
+        : Promise.resolve(undefined),
+      input.include.reactions || input.include.reactionSnapshot
+        ? getChatReactions(
+            input.prisma,
+            input.recordId,
+            input.include.reactionSnapshot,
+            input.exclude?.collectionIds
+          )
+        : Promise.resolve(undefined),
+    ]);
 
   return {
+    reactions,
     participants,
     assets,
     locations,
@@ -1341,23 +1404,19 @@ const fetchLocations = async (
     ? U
     : never
   : never> => {
-  const rows = await prisma.recordLocation.findMany({
-    where: {
-      recordVersionId,
-    },
-    select: {
-      latitude: true,
-      longitude: true,
-      capturedAt: true,
-    },
-    orderBy: {
-      sequence: 'asc',
-    },
-  });
+  // The ORM's Float JSON representation can round the last digits of a GPS observation.
+  const rows = await prisma.$queryRaw<
+    readonly { readonly latitude: string; readonly longitude: string; readonly capturedAt: Date | null }[]
+  >`
+    SELECT latitude::text, longitude::text, captured_at AS "capturedAt"
+    FROM record_locations
+    WHERE record_version_id = ${recordVersionId}::uuid
+    ORDER BY sequence
+  `;
 
   return rows.map((row) => ({
-    latitude: row.latitude,
-    longitude: row.longitude,
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
     capturedAt: row.capturedAt?.toISOString(),
   }));
 };

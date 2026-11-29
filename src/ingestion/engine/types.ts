@@ -1,4 +1,4 @@
-import { ContentModality, PrismaClient } from '@prisma/client';
+import { ContentModality, Prisma, PrismaClient } from '@prisma/client';
 
 import { VectorizationService } from '../vectorization/types';
 
@@ -36,6 +36,10 @@ export interface SyncPolicies {
    * (additive sources: exports can lose earlier-seen data) never deletes.
    */
   readonly staleRecords: SyncStaleRecordPolicy;
+  /** Additional evidence for the same observation survives subsequent export drops. */
+  readonly accumulateRawItemLinks?: boolean;
+  /** Each version supplies one asset for these roles, even if the file moves between imports. */
+  readonly singleAssetRoleKeys?: readonly string[];
   /**
    * 'source-scope' reconciles every stored in-scope relation against the desired
    * set; 'bundle-from-scope' only reconciles relations whose from-record is part
@@ -67,7 +71,7 @@ export interface SyncRawItemDraft {
   readonly textPayload?: string | null;
   readonly filePath?: string;
   readonly mimeType?: string | null;
-  readonly fileSizeBytes?: number;
+  readonly fileSizeBytes?: number | null;
   readonly metadata: Record<string, unknown>;
 }
 
@@ -78,6 +82,11 @@ export interface SyncRawItemLink {
 }
 
 export interface SyncRecordVersionDraft {
+  readonly locations?: readonly {
+    readonly latitude: number;
+    readonly longitude: number;
+    readonly capturedAt: Date;
+  }[];
   readonly title: string | null;
   readonly bodyText: string | null;
   readonly languageCode?: string | null;
@@ -125,7 +134,7 @@ export interface SyncMediaAssetDraft {
   readonly modality: ContentModality;
   readonly mimeType: string | null;
   readonly sha256: string;
-  readonly fileSizeBytes?: number;
+  readonly fileSizeBytes?: number | null;
   readonly durationMs?: number;
   readonly width?: number;
   readonly height?: number;
@@ -196,8 +205,18 @@ export interface SourceSyncBundle {
 
 export type SyncChunkRefreshMode = 'changed' | 'all';
 
-export interface SourceSyncConfig {
-  readonly prisma: PrismaClient;
+type SyncDatabase =
+  | { readonly prisma: PrismaClient; readonly vectorization: SyncVectorization }
+  | { readonly prisma: Prisma.TransactionClient; readonly vectorization?: undefined };
+
+interface SyncVectorization {
+  readonly reusePrevious?: boolean;
+  readonly vectorizationVersion: string;
+  readonly embeddingModelKey: string;
+  readonly service: VectorizationService;
+}
+
+export type SourceSyncConfig = SyncDatabase & {
   readonly sourceId: string;
   readonly importBatchId: string;
   readonly ingestionRunId: string;
@@ -208,14 +227,9 @@ export interface SourceSyncConfig {
     readonly tokenCounterKey: string;
     readonly chunkRefreshMode: SyncChunkRefreshMode;
   };
-  readonly vectorization: {
-    readonly vectorizationVersion: string;
-    readonly embeddingModelKey: string;
-    readonly service: VectorizationService;
-  };
   readonly dryRun: boolean;
   readonly writeProgress?: (message: string) => void;
-}
+};
 
 export interface SyncStoredRecord {
   readonly recordId: string;

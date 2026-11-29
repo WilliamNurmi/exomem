@@ -239,6 +239,7 @@ export interface SearchResponse {
 }
 
 export interface GetRequest {
+  readonly exclude?: RecordVisibilityExclusions;
   readonly target:
     | {
         readonly ref: RecordRef;
@@ -255,6 +256,8 @@ export interface GetRequest {
   readonly include?: {
     readonly metadata?: boolean;
     readonly participants?: boolean;
+    readonly reactions?: boolean;
+    readonly reactionSnapshot?: string;
     readonly relationsSummary?: boolean;
     readonly rawProvenance?: boolean;
     readonly assets?: boolean;
@@ -313,6 +316,7 @@ export interface GetResponse {
       readonly longitude: number;
       readonly capturedAt?: string;
     }[];
+    readonly reactions?: import('./chat-reactions').ReactionSummary;
     readonly relationsSummary?: {
       readonly outgoing: Readonly<Record<string, number>>;
       readonly incoming: Readonly<Record<string, number>>;
@@ -458,6 +462,12 @@ export interface ListCollectionsResponse {
 }
 
 export interface ListRecordsRequest {
+  readonly reaction?: {
+    readonly emoji?: string;
+    readonly actorKey?: string;
+    readonly actor?: string;
+    readonly status?: 'observed' | 'retained';
+  };
   readonly filter?: ExomemFilter;
   readonly sort?: 'occurredAt_asc' | 'occurredAt_desc' | 'startAt_asc' | 'startAt_desc';
   readonly limit?: number;

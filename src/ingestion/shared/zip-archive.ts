@@ -1,4 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
+import { createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
 import { stat, readdir } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -34,6 +36,25 @@ export const readZipBinaryFile = async (
 ): Promise<Buffer> => {
   return readZipEntryBuffer(archivePath, archiveEntryPath);
 };
+
+export async function copyZipEntry(archivePath: string, entry: string, destination: string) {
+  const unzip = spawn('unzip', ['-p', archivePath, entry], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const closed = new Promise<void>((resolve, reject) => {
+    unzip.on('error', reject);
+    unzip.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error('Could not unpack the nested ZIP. Check the original archive.'));
+    });
+  });
+  try {
+    await Promise.all([
+      closed,
+      pipeline(unzip.stdout, createWriteStream(destination, { flags: 'wx', mode: 0o600 })),
+    ]);
+  } finally {
+    unzip.kill();
+  }
+}
 
 export const listZipArchivePaths = async (
   sourceDirectoryPath: string,

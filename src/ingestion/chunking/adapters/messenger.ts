@@ -21,46 +21,32 @@ export const buildMessengerTextUnits = (
         right.sourceOrderKey.localeCompare(left.sourceOrderKey),
     );
 
+  // Character spans depend on the rendered length of the preceding lines.
+  let mutatingNextCharStart = 0;
   return ordered
     .filter((message) => message.normalizedText.trim().length > 0)
-    .reduce<{
-      readonly units: readonly TextUnit[];
-      readonly nextCharStart: number;
-    }>(
-      (accumulator, message, unitIndex) => {
-        const text = renderMessengerTextUnit(message);
-        const charStart = accumulator.nextCharStart;
-        const charEnd = charStart + text.length;
-
-        return {
-          units: [
-            ...accumulator.units,
-            {
-              unitKey: message.sourceMessageKey,
-              unitIndex,
-              sourceRecordVersionId: message.sourceRecordVersionId,
-              text,
-              charStart,
-              charEnd,
-              startMs: message.occurredAt.getTime(),
-              endMs: message.occurredAt.getTime(),
-              metadata: {
-                thread_path: message.threadPath,
-                source_order_key: message.sourceOrderKey,
-                speaker_name: message.speakerName,
-                occurred_at_iso: message.occurredAt.toISOString(),
-              },
-            },
-          ],
-          nextCharStart: charEnd + 1,
-        };
-      },
-      {
-        units: [],
-        nextCharStart: 0,
-      },
-    )
-    .units;
+    .map((message, unitIndex) => {
+      const text = renderMessengerTextUnit(message);
+      const charStart = mutatingNextCharStart;
+      const charEnd = charStart + text.length;
+      mutatingNextCharStart = charEnd + 1;
+      return {
+        unitKey: message.sourceMessageKey,
+        unitIndex,
+        sourceRecordVersionId: message.sourceRecordVersionId,
+        text,
+        charStart,
+        charEnd,
+        startMs: message.occurredAt.getTime(),
+        endMs: message.occurredAt.getTime(),
+        metadata: {
+          thread_path: message.threadPath,
+          source_order_key: message.sourceOrderKey,
+          speaker_name: message.speakerName,
+          occurred_at_iso: message.occurredAt.toISOString(),
+        },
+      };
+    });
 };
 
 export const renderMessengerTextUnit = (

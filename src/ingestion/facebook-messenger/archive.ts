@@ -4,14 +4,18 @@ import { isAbsolute, join } from 'node:path';
 import { promisify } from 'node:util';
 
 import { MessengerArchiveDescriptor } from './types';
+import { matchesThreadScope } from './thread-review';
 
 export const MESSAGE_JSON_PATH_REGEX =
-  /^your_facebook_activity\/messages\/(inbox|e2ee_cutover)\/[^/]+\/message_(\d+)\.json$/;
+  /^your_facebook_activity\/messages\/(inbox|e2ee_cutover|archived_threads|filtered_threads|message_requests|legacy_threads)\/[^/]+\/message_(\d+)\.json$/;
 
 export const discoverMessengerArchive = async (
   sourceDirectoryPath: string,
   metadataArchivePath?: string,
+  scope?: ReadonlySet<string> | 'all',
 ): Promise<MessengerArchiveDescriptor> => {
+  const selectedPage = (entry: string) =>
+    scope === 'all' || matchesThreadScope(entry.split('/').slice(2, -1).join('/'), scope);
   if (metadataArchivePath !== undefined) {
     const resolvedArchivePath = await resolveArchivePath(
       sourceDirectoryPath,
@@ -31,7 +35,7 @@ export const discoverMessengerArchive = async (
 
     if (messageJsonPaths.length === 0) {
       throw new Error(
-        `Archive "${resolvedArchivePath}" did not contain Messenger message JSON files. Expected your_facebook_activity/messages/(inbox|e2ee_cutover)/**/message_*.json.`,
+        `Archive "${resolvedArchivePath}" did not contain Messenger message JSON files. Expected your_facebook_activity/messages/<conversation category>/<thread>/message_*.json.`,
       );
     }
 
@@ -40,7 +44,7 @@ export const discoverMessengerArchive = async (
     return {
       archivePath: resolvedArchivePath,
       entries,
-      messageJsonPaths,
+      messageJsonPaths: messageJsonPaths.filter(selectedPage),
     };
   }
 
@@ -55,8 +59,8 @@ export const discoverMessengerArchive = async (
   const descriptors = await Promise.all(
     zipArchivePaths.map(async (archivePath) => {
       const entries = await listZipEntries(archivePath);
-      const messageJsonPaths = entries.filter((entry) =>
-        MESSAGE_JSON_PATH_REGEX.test(entry),
+      const messageJsonPaths = entries.filter(
+        (entry) => MESSAGE_JSON_PATH_REGEX.test(entry) && selectedPage(entry),
       );
 
       return {
@@ -78,7 +82,7 @@ export const discoverMessengerArchive = async (
 
     throw new Error(
       messengerCandidates.length === 0
-        ? `Could not find a Messenger metadata archive in "${sourceDirectoryPath}". Expected at least one archive containing your_facebook_activity/messages/(inbox|e2ee_cutover)/**/message_*.json files.`
+        ? `No Messenger threads matched the selected filters in "${sourceDirectoryPath}". Expected an archive containing your_facebook_activity/messages/<conversation category>/<thread>/message_*.json files.`
         : `Expected exactly one Messenger metadata archive but found ${messengerCandidates.length}: ${candidateList}. Pass --metadata-archive-path to select one archive.`,
     );
   }

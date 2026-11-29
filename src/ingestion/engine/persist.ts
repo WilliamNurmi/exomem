@@ -1,4 +1,5 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { reusableEmbeddings, copyEmbeddings } from './reuse-embeddings';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 
@@ -59,12 +60,19 @@ export const persistSourceSync = async (
 ): Promise<SourceSyncResult> => {
   const log = config.writeProgress ?? (() => {});
   assertUniqueDraftIdentities(bundle.records);
+  if (
+    config.vectorization === undefined &&
+    (config.scope.chunkOwnerRecordTypeKeys.length > 0 ||
+      config.scope.managedChunkTypeKeys.length > 0)
+  ) {
+    throw new Error('Configure vectorization for sources that manage text chunks.');
+  }
 
   log('Loading stored sync state...');
   const storedState = await loadStoredSyncState(config.prisma, {
     sourceId: config.sourceId,
     scope: config.scope,
-    embeddingModelKey: config.vectorization.embeddingModelKey,
+    embeddingModelKey: config.vectorization?.embeddingModelKey,
   });
   const storedRecordByIdentityKey = indexByKey(storedState.storedRecords, (record) =>
     syncRecordIdentityKey(record)
@@ -136,6 +144,14 @@ export const persistSourceSync = async (
     recordIdByIdentityKey,
     newVersionIdByRecordId: versionCreation.newVersionIdByRecordId,
   });
+  if (config.policies.accumulateRawItemLinks) {
+    await accumulateRawItemLinks(
+      config,
+      recordPlanEntries,
+      activeVersionByIdentityKey,
+      rawItemIdBySourcePathByType
+    );
+  }
   const pendingCurrentVersionUpdates = versionEntries.map((entry) => {
     const recordId = recordIdByIdentityKey[entry.identityKey];
     const versionId =
@@ -447,26 +463,6 @@ const ensureRawItems = async (
       metadata: item.metadata as Prisma.InputJsonValue,
     }));
 
-    await runCreateManyInBatches(rows, config.batchSize, async (batch) => {
-      await config.prisma.rawItem.createMany({ data: [...batch], skipDuplicates: true });
-    });
-
-    const storedRows =
-      itemsToStore.length === 0
-        ? []
-        : await config.prisma.rawItem.findMany({
-            where: {
-              importBatchId: config.importBatchId,
-              rawTypeKey,
-              sourcePath: {
-                in: itemsToStore.map((item) => item.sourcePath),
-              },
-            },
-            select: {
-              id: true,
-              sourcePath: true,
-            },
-          });
     const latestByPath = input.storedState.latestRawItemBySourcePathByType[rawTypeKey] ?? {};
     const idByPath = new Map<string, string>();
 
@@ -475,8 +471,17 @@ const ensureRawItems = async (
         idByPath.set(sourcePath, ref.rawItemId);
       }
     });
-    storedRows.forEach((row) => {
-      idByPath.set(row.sourcePath, row.id);
+    await forEachBatch(rows, config.batchSize, async (batch) => {
+      await config.prisma.rawItem.createMany({ data: [...batch], skipDuplicates: true });
+      const storedRows = await config.prisma.rawItem.findMany({
+        where: {
+          importBatchId: config.importBatchId,
+          rawTypeKey,
+          sourcePath: { in: batch.map((item) => item.sourcePath) },
+        },
+        select: { id: true, sourcePath: true },
+      });
+      storedRows.forEach((row) => idByPath.set(row.sourcePath, row.id));
     });
 
     return {
@@ -505,7 +510,7 @@ const applyRecordPlan = async (
     metadata: entry.draft.metadata as Prisma.InputJsonValue,
   }));
 
-  await runCreateManyInBatches(createRows, config.batchSize, async (batch) => {
+  await forEachBatch(createRows, config.batchSize, async (batch) => {
     await config.prisma.record.createMany({ data: [...batch] });
   });
 
@@ -530,6 +535,7 @@ const applyRecordPlan = async (
       },
       data: {
         collectionId: entry.collectionId,
+        modality: entry.draft.modality,
         authorPersonId: preserveStoredAuthor ? undefined : entry.draft.authorPersonId,
         authorIdentityId: preserveStoredAuthor ? undefined : entry.draft.authorIdentityId,
         occurredAt: entry.draft.occurredAt,
@@ -583,24 +589,22 @@ const createRecordVersions = async (
       recordId,
     };
   });
-  const maxVersionRows = await config.prisma.recordVersion.groupBy({
-    by: ['recordId'],
-    where: {
-      recordId: {
-        in: entryRecords.map((item) => item.recordId),
-      },
-    },
-    _max: {
-      version: true,
-    },
-  });
-  const maxVersionByRecordId = new Map(
-    maxVersionRows.map((row) => [row.recordId, row._max.version ?? 0])
+  const previousVersions = await loadLatestVersionNumbers(config, entryRecords);
+  const reusableVersions = new Map(
+    entryRecords.flatMap(({ entry, recordId }) => {
+      const latest = previousVersions.get(recordId);
+      // A failed first import can have durable versions and raw links before its chunks are ready.
+      return entry.stored?.currentVersionId === null &&
+        latest?.failed &&
+        latest.signature === entry.draft.contentSignature
+        ? [[recordId, latest.id] as const]
+        : [];
+    })
   );
   const versionRows = entryRecords.map((item) => ({
-    id: randomUUID(),
+    id: reusableVersions.get(item.recordId) ?? randomUUID(),
     recordId: item.recordId,
-    version: (maxVersionByRecordId.get(item.recordId) ?? 0) + 1,
+    version: (previousVersions.get(item.recordId)?.version ?? 0) + 1,
     ingestionRunId: config.ingestionRunId,
     title: item.entry.draft.version.title,
     bodyText: item.entry.draft.version.bodyText,
@@ -617,31 +621,44 @@ const createRecordVersions = async (
     } as Prisma.InputJsonValue,
   }));
 
-  await runCreateManyInBatches(versionRows, config.batchSize, async (batch) => {
+  const newVersions = versionRows.filter((row) => !reusableVersions.has(row.recordId));
+  await forEachBatch(newVersions, config.batchSize, async (batch) => {
     await config.prisma.recordVersion.createMany({ data: [...batch] });
   });
 
-  const rawLinks = entryRecords.flatMap((item, index) =>
-    item.entry.draft.rawItemLinks.map((link) => {
-      const rawItemId = input.rawItemIdBySourcePathByType[link.rawTypeKey]?.[link.sourcePath];
+  await forEachBatch([...reusableVersions.values()], config.batchSize, async (batch) => {
+    await config.prisma.recordVersion.updateMany({
+      where: { id: { in: [...batch] } },
+      data: { ingestionRunId: config.ingestionRunId },
+    });
+  });
 
-      if (rawItemId === undefined) {
-        throw new Error(
-          `Missing raw item for sync record version link "${link.rawTypeKey}:${link.sourcePath}" of "${item.entry.identityKey}".`
-        );
-      }
-
-      return {
-        id: randomUUID(),
-        recordVersionId: versionRows[index].id,
-        rawItemId,
-        derivationTypeKey: link.derivationTypeKey,
-      };
-    })
+  const locations = entryRecords.flatMap(({ entry }, index) =>
+    (entry.draft.version.locations ?? []).map((location, sequence) => ({
+      recordVersionId: versionRows[index].id,
+      sequence,
+      ...location,
+    }))
   );
+  await forEachBatch(locations, config.batchSize, async (batch) => {
+    // Send the batch as text so the Prisma JSON protocol cannot round double-precision coordinates.
+    const payload = JSON.stringify(batch);
+    await config.prisma.$executeRaw`
+      INSERT INTO record_locations (id, record_version_id, sequence, latitude, longitude, captured_at)
+      SELECT gen_random_uuid(), p."recordVersionId", p.sequence, p.latitude, p.longitude, p."capturedAt"
+      FROM jsonb_to_recordset(${payload}::jsonb) AS p(
+        "recordVersionId" uuid, sequence integer, latitude double precision,
+        longitude double precision, "capturedAt" timestamptz
+      )
+      ON CONFLICT (record_version_id, sequence) DO NOTHING
+    `;
+  });
 
-  await runCreateManyInBatches(rawLinks, config.batchSize, async (batch) => {
-    await config.prisma.recordVersionRawItem.createMany({ data: [...batch] });
+  const rawLinks = entryRecords.flatMap(({ entry }, index) =>
+    resolveRawItemLinks(entry, versionRows[index].id, input.rawItemIdBySourcePathByType)
+  );
+  await forEachBatch(rawLinks, config.batchSize, async (batch) => {
+    await config.prisma.recordVersionRawItem.createMany({ data: [...batch], skipDuplicates: true });
   });
 
   const newVersionIdByRecordId = new Map<string, string>();
@@ -660,10 +677,107 @@ const createRecordVersions = async (
   };
 };
 
-const resolveSignatureMetadataKey = (
+interface LatestVersion {
+  readonly record_id: string;
+  readonly id: string;
+  readonly version: number;
+  readonly signature: string | null;
+  readonly failed: boolean;
+}
+
+const loadLatestVersionNumbers = async (
   config: SourceSyncConfig,
-  recordTypeKey: string
-): string =>
+  records: readonly { readonly recordId: string; readonly entry: RecordPlanEntry }[]
+): Promise<ReadonlyMap<string, LatestVersion>> => {
+  const existing = records.filter(({ entry }) => entry.stored !== undefined);
+  const versions = new Map<string, LatestVersion>();
+  // Grouping unbounded id lists exceeds PostgreSQL's maximum bind parameter count.
+  await splitIntoBatches(existing, config.batchSize).reduce<Promise<void>>(
+    async (previous, batch) => {
+      await previous;
+      const keys = batch.map(({ recordId, entry }) => ({
+        id: recordId,
+        signature_key: resolveSignatureMetadataKey(config, entry.draft.recordTypeKey),
+      }));
+      const latest = await config.prisma.$queryRaw<LatestVersion[]>`
+      SELECT v.record_id, v.id, v.version, v.metadata ->> k.signature_key AS signature,
+             COALESCE(ir.status = 'FAILED', false) AS failed
+      FROM jsonb_to_recordset(${JSON.stringify(keys)}::jsonb) AS k(id uuid, signature_key text)
+      CROSS JOIN LATERAL (
+        SELECT record_id, id, version, metadata, ingestion_run_id FROM record_versions
+        WHERE record_id = k.id ORDER BY version DESC LIMIT 1
+      ) v
+      LEFT JOIN ingestion_runs ir ON ir.id = v.ingestion_run_id
+    `;
+      latest.forEach((row) => {
+        versions.set(row.record_id, row);
+      });
+    },
+    Promise.resolve()
+  );
+  return versions;
+};
+
+type RawItemIdsByPath = Readonly<
+  Record<string, Readonly<Record<string, string | undefined>> | undefined>
+>;
+
+const resolveRawItemLinks = (
+  entry: RecordPlanEntry,
+  recordVersionId: string,
+  ids: RawItemIdsByPath
+) =>
+  entry.draft.rawItemLinks.map((link) => {
+    const rawItemId = ids[link.rawTypeKey]?.[link.sourcePath];
+    if (rawItemId === undefined) {
+      throw new Error(
+        `Missing raw item for sync record version link "${link.rawTypeKey}:${link.sourcePath}" of "${entry.identityKey}".`
+      );
+    }
+    return { recordVersionId, rawItemId, derivationTypeKey: link.derivationTypeKey };
+  });
+
+const accumulateRawItemLinks = async (
+  config: SourceSyncConfig,
+  entries: readonly RecordPlanEntry[],
+  activeVersions: Readonly<Record<string, SyncActiveVersionRef | undefined>>,
+  rawItemIds: RawItemIdsByPath
+): Promise<void> => {
+  await forEachBatch(entries, config.batchSize, async (batch) => {
+    const keptLinks = batch.flatMap((entry) => {
+      const versionId = entry.stored?.currentVersionId;
+      return versionId && !entry.plan.needsNewVersion
+        ? resolveRawItemLinks(entry, versionId, rawItemIds)
+        : [];
+    });
+    const replacements = new Map(
+      batch.flatMap((entry) => {
+        const prior = entry.stored?.currentVersionId;
+        const current = activeVersions[entry.identityKey]?.versionId;
+        return prior && current && prior !== current ? [[prior, current] as const] : [];
+      })
+    );
+    const priorLinks =
+      replacements.size === 0
+        ? []
+        : await config.prisma.recordVersionRawItem.findMany({
+            where: { recordVersionId: { in: [...replacements.keys()] } },
+            select: { recordVersionId: true, rawItemId: true, derivationTypeKey: true },
+          });
+    const inheritedLinks = priorLinks.map((link) => ({
+      ...link,
+      recordVersionId: replacements.get(link.recordVersionId) as string,
+    }));
+    await forEachBatch([...keptLinks, ...inheritedLinks], config.batchSize, async (links) => {
+      await config.prisma.recordVersionRawItem.createMany({
+        data: [...links],
+        skipDuplicates: true,
+      });
+    });
+  });
+};
+
+const resolveSignatureMetadataKey = (config: SourceSyncConfig, recordTypeKey: string): string =>
   config.scope.signatureMetadataKeyByRecordTypeKey?.[recordTypeKey] ?? 'content_signature_v1';
 
 const buildActiveVersionByIdentityKey = (input: {
@@ -759,6 +873,9 @@ const applyChunkRebuild = async (
     };
   }
 
+  if (config.vectorization === undefined)
+    throw new Error('Missing chunk vectorization configuration.');
+  const vectorization = config.vectorization;
   const textChunkRows = input.rows.map((row) => ({
     id: row.id,
     recordVersionId: row.recordVersionId,
@@ -794,19 +911,22 @@ const applyChunkRebuild = async (
       metadata: (source.metadata ?? {}) as Prisma.InputJsonValue,
     }))
   );
+  const copies = await reusableEmbeddings(config, input.rows);
+  const copied = new Set(copies.map((c) => c.chunk));
+  const pending = input.rows.filter((r) => !copied.has(r.id));
   const vectors =
-    input.rows.length === 0
+    pending.length === 0
       ? undefined
       : await vectorizeWithProgress({
-          texts: input.rows.map((row) => row.text),
-          vectorizationService: config.vectorization.service,
+          texts: pending.map((row) => row.text),
+          vectorizationService: vectorization.service,
           writeProgress: config.writeProgress,
           label: 'Vectorizing chunks',
         });
   const embeddingRows: readonly ChunkEmbeddingInsertRow[] =
     vectors === undefined
       ? []
-      : input.rows.map((row, index) => ({
+      : pending.map((row, index) => ({
           id: randomUUID(),
           textChunkId: row.id,
           modelKey: vectors.modelKey,
@@ -815,7 +935,8 @@ const applyChunkRebuild = async (
           profileKey: row.profileKey,
           values: vectors.vectors[index],
           metadata: {
-            vectorization_version: config.vectorization.vectorizationVersion,
+            vectorization_version: vectorization.vectorizationVersion,
+            normalize_vectors: vectorization.service.config.normalizeVectors,
             provider_key: vectors.providerKey,
             backend_type: vectors.backendType,
             chunk_type_key: row.chunkTypeKey,
@@ -847,14 +968,15 @@ const applyChunkRebuild = async (
         Promise.resolve()
       );
 
-      await runCreateManyInBatches(textChunkRows, config.batchSize, async (batch) => {
+      await forEachBatch(textChunkRows, config.batchSize, async (batch) => {
         await transaction.textChunk.createMany({ data: [...batch] });
       });
-      await runCreateManyInBatches(textChunkSourceRows, config.batchSize, async (batch) => {
+      await forEachBatch(textChunkSourceRows, config.batchSize, async (batch) => {
         await transaction.textChunkSource.createMany({ data: [...batch] });
       });
 
       await persistChunkEmbeddings(transaction, embeddingRows, config.batchSize);
+      await copyEmbeddings(transaction, copies, config.batchSize);
     },
     {
       timeout: SYNC_CHUNK_PERSIST_TRANSACTION_TIMEOUT_MS,
@@ -864,7 +986,7 @@ const applyChunkRebuild = async (
 
   return {
     chunkCount: textChunkRows.length,
-    embeddingCount: embeddingRows.length,
+    embeddingCount: embeddingRows.length + copies.length,
   };
 };
 
@@ -874,6 +996,8 @@ const healChunkEmbeddings = async (
     readonly chunkIds: readonly string[];
   }
 ): Promise<number> => {
+  const vectorization = config.vectorization;
+  if (vectorization === undefined) throw new Error('Missing chunk vectorization configuration.');
   const chunks = await config.prisma.textChunk.findMany({
     where: {
       id: {
@@ -894,7 +1018,7 @@ const healChunkEmbeddings = async (
 
   const vectors = await vectorizeWithProgress({
     texts: chunks.map((chunk) => chunk.text),
-    vectorizationService: config.vectorization.service,
+    vectorizationService: vectorization.service,
     writeProgress: config.writeProgress,
     label: 'Healing chunk embeddings',
   });
@@ -907,12 +1031,13 @@ const healChunkEmbeddings = async (
     profileKey: chunk.profileKey,
     values: vectors.vectors[index],
     metadata: {
-      vectorization_version: config.vectorization.vectorizationVersion,
+      vectorization_version: vectorization.vectorizationVersion,
       provider_key: vectors.providerKey,
       backend_type: vectors.backendType,
       chunk_type_key: chunk.chunkTypeKey,
       profile_key: chunk.profileKey,
       embedding_heal: true,
+      normalize_vectors: vectorization.service.config.normalizeVectors,
     },
   }));
 
@@ -988,7 +1113,7 @@ const applyRelationDiff = async (
 };
 
 const upsertRelationsInBatches = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   rows: readonly SyncDesiredRelationRow[],
   batchSize: number
 ): Promise<void> => {
@@ -1169,11 +1294,33 @@ const persistMediaAssets = async (
     ];
   });
 
-  await runCreateManyInBatches(versionAssetRows, config.batchSize, async (batch) => {
-    await config.prisma.recordVersionAsset.createMany({
+  await forEachBatch(versionAssetRows, config.batchSize, async (batch) => {
+    const insert = config.prisma.recordVersionAsset.createMany({
       data: [...batch],
       skipDuplicates: true,
     });
+    const singleAssets = batch.filter((row) =>
+      config.policies.singleAssetRoleKeys?.includes(row.roleKey)
+    );
+    if (!singleAssets.length) {
+      await insert;
+      return;
+    }
+    const removeStale = config.prisma.recordVersionAsset.deleteMany({
+      where: {
+        OR: singleAssets.map(({ recordVersionId, roleKey, mediaAssetId }) => ({
+          recordVersionId,
+          roleKey,
+          mediaAssetId: { not: mediaAssetId },
+        })),
+      },
+    });
+    if ('$transaction' in config.prisma) {
+      await config.prisma.$transaction([insert, removeStale]);
+    } else {
+      await insert;
+      await removeStale;
+    }
   });
 
   return {
@@ -1182,7 +1329,7 @@ const persistMediaAssets = async (
 };
 
 const activateRecordCurrentVersions = async (
-  prisma: PrismaClient,
+  prisma: Prisma.TransactionClient,
   updates: readonly {
     readonly recordId: string;
     readonly versionId: string;
@@ -1316,7 +1463,7 @@ const buildDryRunResult = async (input: {
     input.recordPlanEntries.map((entry) => {
       const versionId = entry.plan.needsNewVersion
         ? `${DRY_RUN_VERSION_ID_PREFIX}${entry.identityKey}`
-        : entry.stored?.currentVersionId ?? `${DRY_RUN_VERSION_ID_PREFIX}${entry.identityKey}`;
+        : (entry.stored?.currentVersionId ?? `${DRY_RUN_VERSION_ID_PREFIX}${entry.identityKey}`);
 
       return [entry.identityKey, { versionId }];
     })
@@ -1414,7 +1561,7 @@ const buildDryRunResult = async (input: {
   };
 };
 
-const runCreateManyInBatches = async <T>(
+const forEachBatch = async <T>(
   rows: readonly T[],
   batchSize: number,
   writeBatch: (batch: readonly T[]) => Promise<void>

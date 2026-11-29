@@ -1,136 +1,108 @@
 ---
 name: setup
-description: Set up a self-hosted Exomem database on the user's computer, import exports of their messages, notes and voice memos, and connect it to ChatGPT, Codex, Claude or Claude Code. Use when the user wants to install Exomem, make their chat histories, notes or voice memos searchable, add a new source to it, or connect it to an assistant.
+description: Install a self-hosted Exomem, request and import the user's chosen platform exports, resume pending imports, or connect an assistant to the archive.
 ---
 
 # Set up Exomem
 
-Exomem runs on the user's own computer. Their exports and the database stay
-there; exomem.io only relays questions from their assistants to it.
+Help the user take custody of their data and make it searchable on their chosen archive host.
+Run the work yourself and verify the result for each selected source. Interrupt the user only for
+decisions or actions that need them. For a source addition, connection or resumed run, start at the
+first unfinished step in scope.
 
-## Where you are running
+## Check the setup before asking the user
 
-- **With a terminal on the user's computer** (Claude Code, Codex, Claude desktop
-  with local tools): follow the steps below. Show each command and what it does
-  before running it, and run it only with the user's approval.
-- **In a chat without access to their computer** (ChatGPT, claude.ai, phones):
-  you cannot run anything there. Explain the steps briefly, link
-  https://exomem.io/setup, and offer to continue in Claude Code or Codex.
+- **Access.** Check for a terminal on the archive host or an SSH connection to it. The visible
+  browser can be on another computer. Check which browser, computer-use, email and background-wait
+  tools this session can use. If a named host is unreachable, include the missing connection detail
+  in the first handoff. With chat access alone, give the
+  [setup page](https://exomem.io/setup) and a handoff with the user's choices for a terminal-enabled
+  assistant.
+- **Host and data.** On the chosen host, check the OS, available disk, RAM and GPU. Use the
+  owner's named checkout or revision, otherwise use the verified release in
+  [Host setup](references/host.md). Read that revision's `docs/sources.md` for supported platforms.
+  Inspect the expected export locations and folders the user named. When dependencies are ready,
+  `pnpm --silent sources:status --json` reports detected exports and imported counts. A null count
+  means the database could not be contacted.
+- **Likely sources.** Use the conversation, available assistant memory and relevant connected
+  sources to find prior choices or platforms the user has mentioned. Keep lookups focused on open
+  choices and honor stated exclusions. If Exomem is serving its synthetic demo, use the user's
+  own context for recommendations.
 
-## Ground rules
+## Brief the user and choose sources
 
-- Re-running is safe. Before each step, check whether it is already done and
-  skip it if so; this lets the user stop and resume, for example while an export
-  is being prepared.
-- Ask before installing software. Prefer the user's existing package manager.
-- Never ask for, type or store passwords for Facebook, Google or any other
-  platform. The user signs in to those sites themselves.
-- Exports contain other people's messages. Keep them on this computer; never
-  upload them anywhere.
+For a fresh setup, give one sentence on what Exomem will do on this host. Summarize the platforms
+this revision can import, mark export-only options, and name any external tool a source requires.
+Lead with the recommended sources and scope (which account, export or date range) and a short reason.
+For example, suggest importing a detected vault while a chat export is being prepared. Mention a
+hardware constraint only if it changes the plan.
 
-## 1. Preflight
+Collect outstanding choices with the assistant's question tool. Offer multi-select when supported.
+Otherwise, let the user accept or edit the recommended set in one reply. In that same turn, explain
+how to enable missing access and what it unlocks. Cover any permission still needed to install,
+request exports, check notifications or transfer files to the archive host.
+Use account automation only after the user says yes to those sources and actions. An explicit
+request supplies that authorization. If the scope is already clear, start work.
 
-Check, and report in one short table:
+## Request and collect
 
-| Need | Check | If missing |
-| --- | --- | --- |
-| macOS or Linux | `uname -sm` | Windows: use WSL2 (not yet tested) |
-| Node 22 | `node --version` | nodejs.org installer or nvm |
-| pnpm | `corepack pnpm --version` | `corepack enable` |
-| git | `git --version` | Xcode Command Line Tools / the distro package |
-| Docker with Compose | `docker compose version` | Docker Desktop (macOS) or Docker Engine (Linux) |
-| uv (embeddings) | `uv --version` | the official uv installer |
-| Disk | `df -h ~` | at least 10 GB free (embedding model and database) |
-| Acceleration | Apple Silicon (`arm64`) or `nvidia-smi` | CPU works, more slowly |
+Start the slow exports first. Follow each selected source’s playbook (`pnpm sources:guide <key>`
+after installation). Reuse complete exports unless the user wants a refresh. Open the official
+export pages together in the user's visible browser. Check for pending requests, submit the rest
+with the chosen profile, date range and importable format, and verify acceptance. Group the tabs
+that need login, MFA or account selection into one handoff, then resume them.
+Never ask for, type or store passwords.
+If browser control is unavailable, give the direct links and remaining clicks. A signed-in browser
+can check delivery when email access is unavailable.
 
-## 2. Install
+For a device export, use the computer or phone holding the data. Batch physical steps such as
+connecting and trusting an iPhone with the other handoffs, then run the exporter on the backup
+computer.
 
-Done already if an Exomem checkout exists and `pnpm project:doctor` passes there.
+Download ready exports promptly. Preserve the originals, collect all parts of each export and use
+the playbook's placement and extraction instructions. If the browser and archive host differ,
+transfer the selected files directly to the designated host over the authorized connection and
+verify the copy. Keep separate accounts and export dates distinguishable.
 
-Install Exomem 0.1.0 with the steps on https://exomem.io/setup (section 1). They
-fetch tag `v0.1.0` and check that the checkout is commit
-`462c6bc3867bcc347fe115bc60aafa966f0069aa` before anything from it runs. The
-commit id is git's checksum over every file in the release: stop if it differs.
-Show each command and what it does, and run it only with the user's approval.
+Record progress in a gitignored local setup note on the host. For each chosen source keep its state,
+request/check time, expected delivery channel, staged path and next action. Omit secrets, signed
+download URLs and message content. On resume, reconcile the note with the provider, files and import
+status. Existing records can still have a newer export to import.
 
-Embeddings (needed for meaning-based search):
+## Install, import and wait
 
-- Apple Silicon or an NVIDIA GPU: `pnpm embed:service:install`, then keep
-  `pnpm embed:service` running. The first start downloads the model (about
-  1–2 GB).
-- Otherwise: set `EXOMEM_STACK_EMBEDDINGS_CPU=true` in `.env` and run
-  `pnpm stack:up`.
+While providers prepare exports, follow [Host setup](references/host.md) and import ready sources
+using their installed `ingestCommand`, requirements and format notes. Read
+[Messenger selection](references/messenger.md) when handling multiple Messenger archives or reviewing which
+conversations to include. Keep export-only inputs staged. Personal recordings require an external
+transcriber that produces the documented handoff artifacts.
 
-Finish with `pnpm project:smoke`.
+Check each import's exit status and source count. Verify a source-filtered search for text, or list
+and open a record for structured history such as locations or plays. An empty result needs an
+explanation. Diagnose failures on the affected machine using the importer output, source guide
+and `pnpm project:doctor` as appropriate. Apply the in-scope fix and verify the retry. Keep other
+sources moving while a fix needs credentials, physical access or a consequential user decision.
+Bring those remaining actions to the user together.
 
-## 3. Choose sources
+While requests are outstanding, use the assistant's native background wait or scheduled wake when
+available. Set the next check roughly one to two hours out, or use the provider's stated
+availability time. On wake, check only the selected providers' export pages or matching notification
+emails since the request. Distinguish confirmation mail from a ready download, import arrivals,
+update the note, and wait again for the rest. If a request fails, expires or exceeds the provider’s
+estimated window, inspect its status and resolve the next action before scheduling another check.
+End monitoring when every selected source is verified, retained as export-only, deferred by the
+user, or blocked on a named action. Report those outcomes and the next check time for any pending
+handoff. If the session cannot wake itself, save the pending work and give one resume instruction.
 
-Run `pnpm sources:status --json`. Offer the sources with `status: "implemented"`
-first, saying for each whether an export is already on disk (`exportPresent`)
-and how many records are imported (`ingestedRecordCount`). Then list the `export-only` sources honestly: Exomem
-cannot import them yet, but the user can request the export now, since some take
-days to arrive. Mention a `needs-external-tool` source only together with its `requirements`:
-Exomem imports it, but only from a tool the user already runs. Ask which ones to set up.
+## Connect the requested assistant
 
-## 4. Get the exports
+On the archive host, use direct stdio. Inspect existing connections before adding one.
 
-For each chosen source, run `pnpm sources:guide <key>` and walk the user through
-it: what to request, where to click, how long it takes, how it arrives and
-where to put the files.
+- Codex: `codex mcp add exomem -- pnpm --dir <absolute-checkout> mcp:stdio`
+- Claude Code: `claude mcp add exomem -- pnpm --dir <absolute-checkout> mcp:stdio`
 
-When the export happens in a website or arrives by email, you may offer help if
-the user has a browser or email tool enabled in this assistant: say exactly what
-you would do (for example "open the export page" or "find the download email")
-and do it only after the user says yes. Otherwise give the steps and wait. The
-user signs in to the platform themselves.
-
-Exports can take hours or days. Tell the user they can come back and run this
-setup again; it resumes where it stopped.
-
-## 5. Import and check
-
-Run the source's import command from `pnpm sources:status --json`
-(`ingestCommand`, for example `pnpm ingest:obsidian`; `requirements` names
-anything it needs first). Then show that it works
-with a question the user would recognise:
-
-```sh
-pnpm query:search --query="<something the user remembers>"
-pnpm sources:status
-```
-
-Then say once: everything imported is reachable from the user's connected
-assistants through exomem.io, and `pnpm exposure:set <source> --local-only` keeps
-a source on this computer only. Change the exposure settings only if the user
-asks.
-
-## 6. Connect assistants
-
-On this computer (direct, no exomem.io involved):
-
-- Claude Code: `claude mcp add exomem -- pnpm --dir ~/Exomem mcp:stdio`
-- Codex: add to `~/.codex/config.toml`:
-
-  ```toml
-  [mcp_servers.exomem]
-  command = "pnpm"
-  args = ["--dir", "/Users/<you>/Exomem", "mcp:stdio"]
-  ```
-
-From anywhere (ChatGPT, claude.ai, phones), through exomem.io:
-
-1. `pnpm link:pair` prints a link and a code. The user opens the link, signs in
-   with their email (a sign-in link arrives by email) and confirms the code.
-2. Keep the link running: `pnpm link:install-service --load` installs a login
-   service (ask first), or `pnpm link:start` runs it in this terminal.
-3. In ChatGPT or Claude, connect Exomem (the Exomem app or plugin, or the
-   connector URL `https://mcp.exomem.io/mcp`) and ask a question about one of
-   the imported sources. Answers no longer carry the demo notice.
-
-`pnpm link:status` shows whether this computer is paired and connected.
-
-## When something fails
-
-Run `pnpm project:doctor` first and act on what it reports. For connection
-problems, `pnpm link:status` explains the state. Exomem's documentation is in
-the checkout (`README.md`, `docs/setup.md`, `docs/link.md`).
+For access through exomem.io, explain which imported sources the relay may serve and how
+`pnpm exposure:set <source> --local-only` restricts one. When the user chooses relay access,
+run `pnpm link:pair` and hand over the approval link and code. Start the link with `pnpm link:start`, or
+install a persistent service when requested. Verify `pnpm link:status` and a read from the intended
+assistant. See the checkout's `docs/link.md` for service setup and exposure.

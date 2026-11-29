@@ -3,14 +3,23 @@ import { join } from 'path';
 
 import { getTargetParameterRegistry } from '../config/parameter-registry';
 import { parseCliArgs, readStringArg } from '../ingestion/core/cli';
+import { appleMessagesIngestor } from '../ingestion/apple-messages/ingester';
+import { whatsAppBackupIngestor } from '../ingestion/whatsapp/ingester';
+import { findSnapshot } from '../ingestion/whatsapp/snapshot';
 import { runIngestion } from '../ingestion/core/run-ingestion';
-import { isChatExportFormat } from '../ingestion/chat-exports';
+import { isChatExportFormat, type ChatExportFormat } from '../ingestion/chat-exports';
 import {
   MESSENGER_DERIVATION,
   createChatExportIngestor,
   FacebookMessengerIngestionConfig,
   facebookMessengerIngestor,
 } from '../ingestion/facebook-messenger/ingester';
+import { discoverMessengerArchive } from '../ingestion/facebook-messenger/archive';
+import { loadConversationFiles } from '../ingestion/facebook-messenger/load';
+import {
+  readMessengerThreadIds,
+  reviewMessengerThreads,
+} from '../ingestion/facebook-messenger/thread-review';
 import { getSourceDefinition } from '../sources/registry';
 
 import { createIngestParameterReader, formatParameterHelpLine, readIngestVectorization } from './ingest-parameters';
@@ -23,7 +32,7 @@ const main = async (): Promise<void> => {
 
   const read = createIngestParameterReader(PARAMETER_TARGET_KEY, args);
   if (args.has('help')) {
-    printHelp();
+    printHelp(read.enumValue('chatFormat'));
 
     return;
   }
@@ -38,11 +47,27 @@ const main = async (): Promise<void> => {
   const chatLocalTimezone = resolveLocalTimezone(read.string('chatLocalTimezone'));
   const importLabel = read.optionalString('importLabel');
   const messengerMetadataArchivePath = read.optionalString('messengerMetadataArchivePath');
+  const listThreads = read.boolean('listMessengerThreads');
+  const idsFile = read.optionalString('messengerThreadIdsFile');
+  if (chatExportFormat !== undefined && (listThreads || idsFile !== undefined)) {
+    throw new Error('--list-threads and --thread-ids-file apply to Facebook Messenger ZIP exports.');
+  }
+  const primaryUserName = read.optionalString('primaryUserName');
+  if (listThreads) {
+    const archive = await discoverMessengerArchive(
+      sourceDirectoryPath,
+      messengerMetadataArchivePath,
+      'all',
+    );
+    const review = reviewMessengerThreads(await loadConversationFiles(archive), primaryUserName);
+    process.stdout.write(`${JSON.stringify(review)}\n`);
+    return;
+  }
+  const messengerThreadIds =
+    idsFile === undefined ? undefined : await readMessengerThreadIds(idsFile);
   const threadLimit = read.optionalNumber('threadLimit');
   const threadPathPrefix = read.optionalString('threadPathPrefix');
   const threadPathStartAt = read.optionalString('threadPathStartAt');
-  const maxMessagesPerThread = read.optionalNumber('maxMessagesPerThread');
-  const primaryUserName = read.optionalString('primaryUserName');
   const batchSize = read.number('batchSize');
   const chunkRefreshMode = parseChunkRefreshMode(read.enumValue('chunkRefreshMode'));
   const profile = read.boolean('profile');
@@ -51,14 +76,14 @@ const main = async (): Promise<void> => {
   const ingestionConfig: FacebookMessengerIngestionConfig = {
     sourceDirectoryPath,
     chatExport:
-      chatExportFormat === undefined
+      chatExportFormat === undefined || chatExportFormat === 'apple_messages'
         ? undefined
         : { format: chatExportFormat, localTimezone: chatLocalTimezone },
     messengerMetadataArchivePath,
+    messengerThreadIds,
     threadLimit,
     threadPathPrefix,
     threadPathStartAt,
-    maxMessagesPerThread,
     primaryUserName,
     batchSize,
     ...MESSENGER_DERIVATION,
@@ -72,9 +97,7 @@ const main = async (): Promise<void> => {
   try {
     const result = await runIngestion(
       prisma,
-      chatExportFormat === undefined
-        ? facebookMessengerIngestor
-        : createChatExportIngestor(chatExportFormat),
+      selectChatIngestor(chatExportFormat, sourceDirectoryPath),
       ingestionConfig,
       {
         inputPath: sourceDirectoryPath,
@@ -94,7 +117,28 @@ const main = async (): Promise<void> => {
   }
 };
 
-const printHelp = (): void => {
+const selectChatIngestor = (format: ChatExportFormat | undefined, directory: string) => {
+  if (format === undefined) return facebookMessengerIngestor;
+  if (format === 'apple_messages') return appleMessagesIngestor;
+  if (format === 'whatsapp' && findSnapshot(directory)) return whatsAppBackupIngestor;
+  return createChatExportIngestor(format);
+};
+
+const printHelp = (format: string): void => {
+  if (format === 'apple_messages') {
+    process.stdout.write('Usage: pnpm ingest:apple-messages [--source-dir=<snapshot or copied chat.db>] [--primary-user-name=<name>] [--dry-run]\nRun pnpm export:apple-messages to snapshot a synced Mac library.\n');
+    return;
+  }
+  if (format === 'whatsapp') {
+    process.stdout.write(`Usage: pnpm ingest:whatsapp [options]
+Stage a completed iPhone backup with pnpm export:whatsapp "/path/to/Finder backup".
+To import individual text chats, pass --source-dir="/path/to/chat exports".
+Use --dry-run to preview the import. For local embeddings, point --embedding-endpoint at your local service.
+The WhatsApp source guide lists the backup layout and the timezone and owner options for text exports.
+  docs/sources/whatsapp/whatsapp.md
+`);
+    return;
+  }
   const optionLines = messengerParameterRegistry.parameters
     .filter((definition) => definition.cliFlag !== undefined)
     .map(formatParameterHelpLine)
@@ -105,8 +149,8 @@ Usage:
   pnpm exec ts-node src/scripts/ingest-facebook-messenger.ts [options]
 
 Note:
-  This ingester currently processes inbox + e2ee_cutover threads
-  (your_facebook_activity/messages/{inbox,e2ee_cutover}/**).
+  Default folders are inbox and e2ee_cutover. Use --list-threads to review all conversation folders,
+  then --thread-ids-file to import exactly the selected threads across folders.
   e2ee_cutover threads are expected to have exactly two participants.
 
 Options:

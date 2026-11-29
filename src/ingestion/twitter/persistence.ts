@@ -24,6 +24,7 @@ import {
   syncRecordIdentityKey,
   SyncVersionAssetLinkDraft,
 } from '../engine';
+import { stableJsonStringify } from '../shared/stable-json';
 import { splitIntoBatches } from '../shared/batching';
 import { findActivePrimaryUserId } from '../shared/primary-user';
 import { readZipBinaryFile } from '../shared/zip-archive';
@@ -965,29 +966,6 @@ export const computeResolvedContentSignature = (
   };
 
   return sha256String(JSON.stringify(signaturePayload));
-};
-
-const stableJsonStringify = (value: unknown): string =>
-  JSON.stringify(sortJsonValueDeep(value));
-
-const sortJsonValueDeep = (value: unknown): unknown => {
-  if (Array.isArray(value)) {
-    return value.map(sortJsonValueDeep);
-  }
-
-  if (value === null || typeof value !== 'object' || value instanceof Date) {
-    return value;
-  }
-
-  return Object.keys(value)
-    .sort((left, right) => left.localeCompare(right))
-    .reduce<Record<string, unknown>>(
-      (accumulator, key) => ({
-        ...accumulator,
-        [key]: sortJsonValueDeep((value as Record<string, unknown>)[key]),
-      }),
-      {},
-    );
 };
 
 const inferMediaAttributes = (

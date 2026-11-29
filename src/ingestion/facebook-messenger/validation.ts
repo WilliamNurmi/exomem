@@ -1,3 +1,4 @@
+import { metaPage } from '../meta/page';
 import {
   MessengerAttachmentReference,
   MessengerConversation,
@@ -21,18 +22,31 @@ export const parseMessageFileIndex = (archivePath: string): number => {
 export const parseConversationFile = (
   archivePath: string,
   rawJson: string,
+  archive?: string
 ): ParsedConversationFile => {
   const value = JSON.parse(rawJson) as unknown;
   const conversation = validateConversation(value, archivePath);
 
   return {
+    ...(archive && isPlainObject(value) && Array.isArray(value.messages)
+      ? {
+          originalPage: metaPage(
+            'messenger_thread_page_json',
+            archivePath,
+            rawJson,
+            value,
+            archive
+          ),
+          originalMessages: value.messages as Record<string, unknown>[],
+        }
+      : {}),
     archivePath,
     fileIndex: parseMessageFileIndex(archivePath),
     conversation,
   };
 };
 
-const validateConversation = (
+export const validateConversation = (
   value: unknown,
   archivePath: string,
 ): MessengerConversation => {
@@ -77,7 +91,7 @@ const readParticipants = (
     }
 
     return {
-      name: readStringField(
+      name: readAccountLabel(
         participant,
         'name',
         `${archivePath} participant ${participantIndex}`,
@@ -99,7 +113,7 @@ const readMessages = (
       );
     }
 
-    const senderName = readStringField(
+    const senderName = readAccountLabel(
       message,
       'sender_name',
       `${archivePath} message ${messageIndex}`,
@@ -204,6 +218,7 @@ const readOptionalReactions = (
     return undefined;
   }
 
+  if (value === null) return undefined;
   const reactions = readArray(value, 'reactions', archivePath);
 
   return reactions.map((reaction, reactionIndex) => {
@@ -218,7 +233,7 @@ const readOptionalReactions = (
       'reaction',
       `${archivePath} reactions[${reactionIndex}]`,
     );
-    const actor = readStringField(
+    const actor = readAccountLabel(
       reaction,
       'actor',
       `${archivePath} reactions[${reactionIndex}]`,
@@ -232,6 +247,9 @@ const readOptionalReactions = (
     };
   });
 };
+
+const readAccountLabel = (value: Record<string, unknown>, key: string, context: string): string =>
+  value[key] == null ? '' : readStringField(value, key, context);
 
 const readStringField = (
   value: Record<string, unknown>,

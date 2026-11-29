@@ -1,41 +1,39 @@
-# Location data
+# Location history
 
-Raw GPS history exported from the "Location Log" iOS application goes to `data/location/`.
+Export a time range from Location Log as JSON or GPX. Place the original files in `$DATA_DIR/location/` and run `pnpm ingest:location`. Use `--input-path=path/to/export.gpx` for a single file, or pass a directory to import its immediate JSON and GPX files together. Use `--dry-run` to inspect the planned changes.
 
-## Files
+## Location Log JSON
 
-The exporter typically produces a JSON file named like:
+Each object in the top-level array supplies a latitude, longitude and timestamp with an explicit offset. The importer converts `dateAndTimeUTC` to a UTC instant. The original export retains any separate local date, clock and timezone fields.
 
-`LocationLog <end-date> to <start-date>.json`
-
-Treat the filename as source metadata only; ingest should rely on per-row timestamps.
-
-## JSON structure (sanitized example)
-
-```jsonc
-{
-  "latitude": 12.345678,
-  "longitude": 23.456789,
-  "date": "2025-01-01T12:00:00+00:00",
-  // "horizontal_accuracy": 5.0,
-  // "vertical_accuracy": 8.0,
-  // "speed": 0.48
-}
+```json
+[
+  {
+    "latitude": 12.25,
+    "longitude": -24.5,
+    "dateAndTimeUTC": "2025-01-01T12:00:00+0200",
+    "year": 2025,
+    "month": 1,
+    "day": 1,
+    "timeZone": "+0200"
+  }
+]
 ```
 
-## Implications for the unified data model
+## GPX tracks
 
-Required columns
+Each GPX 1.1 track point supplies decimal coordinates and an offset-bearing time. A file can contain several tracks and segments.
 
-1. `timestamp` (UTC)
-2. `latitude` (double)
-3. `longitude` (double)
-4. `source` = "LocationLog"
+```xml
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="Example">
+  <trk><trkseg><trkpt lat="12.25" lon="-24.5">
+    <time>2025-01-01T10:00:00Z</time>
+  </trkpt></trkseg></trk>
+</gpx>
+```
 
-Optional columns
+## Reading the timeline
 
-- `horizontal_accuracy` (metres)
-- `vertical_accuracy` (metres)
-- `speed` (m/s)
+The examples above describe one observation. Matching UTC instants and coordinates share a `location_fix` record. Each contributing export remains available through raw provenance. Shorter or overlapping exports preserve previously imported fixes.
 
-Records should be stored as a time-series that can later be aggregated into trajectories or stay-points and cross-referenced with other media captured in the same timeframe.
+Use MCP `list_records` with `filter.sourceKeys: ["location_log"]` and `filter.location.capturedAt` to browse a time range. Open a result with `get` and `include.locations` for its coordinates. Use `include.rawProvenance` for the checksums of its source files.

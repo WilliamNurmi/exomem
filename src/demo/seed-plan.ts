@@ -91,5 +91,8 @@ export const buildDemoIngestPlan = (input: DemoIngestPlanInput): readonly DemoIn
       `--notes-staging-path=${input.notionStagingDirectory}`,
     ]),
     notesExportStep('ingest:apple-notes', input.paths.appleNotesExportDirectory),
+    { packageScript: 'ingest:apple-music', args: [`--source-dir=${input.paths.appleMusicExportDirectory}`, importLabelArg, ...embeddingArgs] },
+    { packageScript: 'ingest:lastfm', args: [`--source-dir=${input.paths.lastfmExportDirectory}`, importLabelArg, ...embeddingArgs] },
+    { packageScript: 'ingest:spotify', args: [`--source-dir=${input.paths.spotifyExportDirectory}`, importLabelArg, ...embeddingArgs] },
   ];
 };

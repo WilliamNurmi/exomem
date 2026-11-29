@@ -8,6 +8,7 @@ import {
   localDateStartUtc,
   resolveHomeTimezone,
 } from './local-date';
+import { visibleReactionFilter } from './chat-reactions';
 import { resolveRecordRef } from './refs';
 import { ACTIVE_SQL_VIEW_NAMES, qualifyActiveView } from './soft-delete';
 import { ExomemFilter, MetadataPredicate, RecordRef } from './types';
@@ -213,6 +214,7 @@ export const compileExomemFilterSql = (options: {
       addMetadataPredicate({
         state,
         predicate,
+        excludedCollections: normalized.exclude?.collectionIds,
         aliases: options.aliases,
       }),
     withIncoming,
@@ -759,6 +761,7 @@ const buildRelationExistsCondition = (input: {
 const addMetadataPredicate = (input: {
   readonly state: SqlBuildState;
   readonly predicate: MetadataPredicate;
+  readonly excludedCollections?: readonly string[];
   readonly aliases: ExomemFilterSqlAliases;
 }): SqlBuildState => {
   const pathParts = normalizeMetadataPath(input.predicate.path);
@@ -772,31 +775,43 @@ const addMetadataPredicate = (input: {
 
   if (metadataPath.length === 0) {
     throw new Error(
-      `metadata predicate path "${input.predicate.path}" must include JSON field segments.`,
+      `metadata predicate path "${input.predicate.path}" must include JSON field segments.`
     );
   }
 
   const withPath = addParam(input.state, metadataPath);
 
+  const stored = `(${target.expression} #> ${withPath.placeholder}::text[])`;
   if (input.predicate.op === 'exists') {
     return {
       params: withPath.state.params,
-      whereConditions: [
-        ...withPath.state.whereConditions,
-        `${target.expression} #> ${withPath.placeholder}::text[] IS NOT NULL`,
-      ],
+      whereConditions: [...withPath.state.whereConditions, `${stored} IS NOT NULL`],
     };
   }
 
-  const withValue = addParam(withPath.state, JSON.stringify(input.predicate.value));
-
+  const recordAlias = input.aliases.recordAlias;
+  const reactionFlag =
+    target.expression === `${recordAlias}.metadata` &&
+    metadataPath.length === 1 &&
+    metadataPath[0] === 'has_reactions';
+  const exclusions =
+    reactionFlag && input.excludedCollections?.length
+      ? addParam(withPath.state, input.excludedCollections)
+      : undefined;
+  const visibleValue = reactionFlag
+    ? `CASE WHEN ${recordAlias}.record_type_key='apple_message' AND ${stored}='true'::jsonb
+         THEN to_jsonb(${visibleReactionFilter("'[{}]'", exclusions?.placeholder, recordAlias)}) ELSE ${stored} END`
+    : stored;
+  const withValue = addParam(
+    exclusions?.state ?? withPath.state,
+    JSON.stringify(input.predicate.value)
+  );
+  const operator = input.predicate.op === 'eq' ? '=' : '@>';
   return {
     params: withValue.state.params,
     whereConditions: [
       ...withValue.state.whereConditions,
-      input.predicate.op === 'eq'
-        ? `(${target.expression} #> ${withPath.placeholder}::text[]) = ${withValue.placeholder}::jsonb`
-        : `(${target.expression} #> ${withPath.placeholder}::text[]) @> ${withValue.placeholder}::jsonb`,
+      `${visibleValue} ${operator} ${withValue.placeholder}::jsonb`,
     ],
   };
 };

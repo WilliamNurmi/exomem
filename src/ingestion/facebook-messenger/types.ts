@@ -1,3 +1,5 @@
+import type { SyncRawItemDraft, SyncRawItemLink } from '../engine';
+
 export interface MessengerParticipant {
   readonly name: string;
 }
@@ -58,12 +60,16 @@ export interface MessengerConversation {
 }
 
 export interface ParsedConversationFile {
+  readonly originalPage?: SyncRawItemDraft;
+  readonly originalMessages?: readonly Record<string, unknown>[];
   readonly archivePath: string;
   readonly fileIndex: number;
   readonly conversation: MessengerConversation;
 }
 
 export interface NormalizedMessage {
+  readonly originalPayload?: Record<string, unknown>;
+  readonly originalPageLink?: SyncRawItemLink;
   readonly sourceMessageKey: string;
   readonly sourcePath: string;
   readonly threadPath: string;
@@ -78,6 +84,12 @@ export interface NormalizedMessage {
   readonly normalizedContent: string;
   readonly normalizationSteps: readonly string[];
   readonly payload: MessengerMessage;
+  readonly observation?: {
+    readonly normalizationVersion: string;
+    readonly signature: string;
+    readonly payload: Record<string, unknown>;
+    readonly pageLink: SyncRawItemLink;
+  };
 }
 
 export interface ThreadAggregation {

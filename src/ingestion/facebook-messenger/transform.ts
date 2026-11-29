@@ -130,6 +130,16 @@ const toNormalizedMessage = (
     normalizedContent: contentNormalization.normalizedText,
     normalizationSteps: contentNormalization.normalizationSteps,
     payload: context.message,
+    ...(context.file.originalPage
+      ? {
+          originalPayload: context.file.originalMessages?.[context.messageIndexInFile],
+          originalPageLink: {
+            rawTypeKey: context.file.originalPage.rawTypeKey,
+            sourcePath: context.file.archivePath,
+            derivationTypeKey: 'normalized_from_thread_page',
+          },
+        }
+      : {}),
   };
 };
 

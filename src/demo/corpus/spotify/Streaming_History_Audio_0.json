@@ -1,0 +1,18 @@
+[
+  {
+    "ts": "2020-01-01T12:00:30Z",
+    "ms_played": 30000,
+    "master_metadata_track_name": "Paper Moons",
+    "master_metadata_album_artist_name": "Robin Halden",
+    "master_metadata_album_album_name": "Winter Garden",
+    "spotify_track_uri": "spotify:track:10000000000101",
+    "skipped": false
+  },
+  {
+    "ts": "2020-01-01T12:05:00Z",
+    "ms_played": 120000,
+    "episode_name": "A Winter Walk",
+    "episode_show_name": "Garden Radio",
+    "spotify_episode_uri": "spotify:episode:10000000000102"
+  }
+]

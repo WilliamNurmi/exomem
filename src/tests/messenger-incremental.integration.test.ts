@@ -370,6 +370,67 @@ void test('a lossy newer dump adds without deleting and keeps author/title conti
   );
 });
 
+void test('partial threads keep previously observed text in the searchable transcript', async () => {
+  const sourceId = await createSource('messenger_partial_transcript');
+  const ingest = (threads: readonly ThreadAggregation[], suffix: string) =>
+    persistThreads({ sourceId, threads, suffix, messageIdentityVersion: 'v2' });
+  await ingest(buildDumpA('v2'), 'first');
+  const newer = buildThreadAggregations([
+    conversationFile({
+      fileIndex: 1,
+      threadPath: 'inbox/facebook_user_1111',
+      title: 'Facebook User',
+      participants: ['Winnie', 'Facebook User'],
+      messages: [
+        WINNIE_M4,
+        { ...ALICE_M3, sender_name: 'Facebook User' },
+        { sender_name: 'Facebook User', timestamp_ms: ALICE_M1.timestamp_ms },
+      ],
+    }),
+  ]);
+  await ingest(newer, 'second');
+  const transcript = await prisma.record.findFirstOrThrow({
+    where: { sourceId, externalId: 'thread_transcript:1111' },
+    select: {
+      currentVersion: {
+        select: {
+          bodyText: true,
+          startAt: true,
+          endAt: true,
+          textChunks: {
+            select: {
+              sources: {
+                select: {
+                  sourceRecordVersion: {
+                    select: { bodyText: true, currentForRecord: { select: { id: true } } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const version = transcript.currentVersion;
+  assert.ok(version);
+  const expected = [ALICE_M1, WINNIE_M2, ALICE_M3, WINNIE_M4];
+  assert.equal(version.bodyText, expected.map((m) => `${m.sender_name}: ${m.content}`).join('\n'));
+  assert.equal(version.startAt?.getTime(), ALICE_M1.timestamp_ms);
+  assert.equal(version.endAt?.getTime(), WINNIE_M4.timestamp_ms);
+  const sources = version.textChunks.flatMap((chunk) =>
+    chunk.sources.map((s) => s.sourceRecordVersion)
+  );
+  assert.ok(sources.every((s) => s.currentForRecord !== null));
+  assert.deepEqual(
+    new Set(sources.map((s) => s.bodyText)),
+    new Set(expected.map((m) => m.content))
+  );
+  const replay = await ingest(newer, 'replay');
+  assert.equal(replay.syncPlan.newVersionCount, 0);
+  assert.equal(replay.syncPlan.chunkRowsWrittenCount, 0);
+});
+
 void test('v1-era records migrate to identity v2 and converge with a re-paginated v2 dump', async () => {
   const sourceId = await createSource('messenger_incremental_migration');
 

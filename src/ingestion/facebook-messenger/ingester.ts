@@ -1,5 +1,7 @@
+import { syncMetaReactions } from '../meta/reactions';
+import { hashFile } from '../shared/hash';
 import { getSourceDefinition } from '../../sources/registry';
-import { ChatExportFormat, loadChatExportConversationFiles } from '../chat-exports';
+import { MessengerAdaptedChatFormat, loadChatExportConversationFiles } from '../chat-exports';
 import {
   ChunkLayerConfig,
   createEstimatedTokenCounter,
@@ -16,6 +18,7 @@ import {
 
 import { discoverMessengerArchive } from './archive';
 import { loadConversationFiles } from './load';
+import { matchesThreadScope } from './thread-review';
 import { persistMessengerThreads } from './persistence';
 import {
   buildThreadAggregations,
@@ -43,10 +46,10 @@ export interface MessengerVectorizationConfig {
   readonly backend: VectorizationBackendConfig;
 }
 
-// Other chat exports (WhatsApp, Telegram, Apple Messages) are converted into
+// Text chat exports (WhatsApp, Telegram) are converted into
 // Messenger conversation files and then share this pipeline under their own source.
 export interface ChatExportIngestionConfig {
-  readonly format: ChatExportFormat;
+  readonly format: MessengerAdaptedChatFormat;
   readonly localTimezone: string;
 }
 
@@ -54,10 +57,10 @@ export interface FacebookMessengerIngestionConfig {
   readonly sourceDirectoryPath: string;
   readonly chatExport?: ChatExportIngestionConfig;
   readonly messengerMetadataArchivePath?: string;
+  readonly messengerThreadIds?: readonly string[];
   readonly threadLimit?: number;
   readonly threadPathPrefix?: string;
   readonly threadPathStartAt?: string;
-  readonly maxMessagesPerThread?: number;
   readonly primaryUserName?: string;
   readonly batchSize: number;
   readonly chunking: MessengerChunkingConfig;
@@ -65,8 +68,6 @@ export interface FacebookMessengerIngestionConfig {
   readonly vectorization: MessengerVectorizationConfig;
   readonly profile: boolean;
 }
-
-export const THREAD_SCOPE_PREFIXES = ['inbox/', 'e2ee_cutover/'] as const;
 
 export const facebookMessengerIngestor: SourceIngestor<FacebookMessengerIngestionConfig> = {
   sourceKey: MESSENGER_SOURCE.key,
@@ -79,7 +80,7 @@ export const facebookMessengerIngestor: SourceIngestor<FacebookMessengerIngestio
 };
 
 export const createChatExportIngestor = (
-  format: ChatExportFormat,
+  format: MessengerAdaptedChatFormat,
 ): SourceIngestor<FacebookMessengerIngestionConfig> => {
   const source = getSourceDefinition(format);
 
@@ -113,6 +114,7 @@ const loadMessengerArchiveConversationFiles = async (
   const archive = await discoverMessengerArchive(
     config.sourceDirectoryPath,
     config.messengerMetadataArchivePath,
+    config.messengerThreadIds && new Set(config.messengerThreadIds),
   );
   const archiveDiscoveryMs = performance.now() - archiveDiscoveryStartedAtMs;
 
@@ -166,20 +168,14 @@ export async function runFacebookMessengerIngestion(
   writeProgress('Grouping Messenger conversations into normalized thread structures...');
   const allThreads = buildThreadAggregations(conversationFiles);
   const aggregationMs = performance.now() - aggregationStartedAtMs;
-  const scopedThreadCount = countScopedThreads(allThreads);
-  const filteredThreads = selectScopedThreadsForIngestion(
+  const selectedIds = config.messengerThreadIds && new Set(config.messengerThreadIds);
+  const threads = selectScopedThreadsForIngestion(
     allThreads,
     config.threadPathPrefix,
     config.threadPathStartAt,
     config.threadLimit,
+    selectedIds,
   );
-  const maxMessagesPerThread = config.maxMessagesPerThread;
-  const threads =
-    maxMessagesPerThread === undefined
-      ? filteredThreads
-      : filteredThreads.map((thread) =>
-          applyMaxMessagesPerThread(thread, maxMessagesPerThread),
-        );
 
   if (threads.length === 0) {
     throw new Error('No Messenger threads matched the selected filters.');
@@ -202,10 +198,10 @@ export async function runFacebookMessengerIngestion(
   const tokenCounter = createEstimatedTokenCounter();
   const persistenceStartedAtMs = Date.now();
 
-  writeProgress(
-    maxMessagesPerThread === undefined
-      ? `Starting incremental sync for ${threads.length} scoped threads...`
-      : `Starting incremental sync for ${threads.length} scoped threads (max_messages_per_thread=${maxMessagesPerThread})...`,
+  writeProgress(`Starting incremental sync for ${threads.length} scoped threads...`);
+  const selectedPaths = new Set(threads.map((thread) => thread.threadPath));
+  const sourcePages = conversationFiles.flatMap((file) =>
+    file.originalPage && selectedPaths.has(file.conversation.thread_path) ? [file.originalPage] : [],
   );
   const persistenceMetrics = await persistMessengerThreads(
     {
@@ -226,7 +222,21 @@ export async function runFacebookMessengerIngestion(
       writeProgress,
     },
     threads,
+    sourcePages,
   );
+  const completeThreadSelection = !config.threadLimit && !config.threadPathPrefix && !config.threadPathStartAt;
+  const reactionTargets =
+    !config.chatExport && !context.options.dryRun
+      ? await syncMetaReactions(
+          context.prisma,
+          context.sourceId,
+          await hashFile(archivePath),
+          threads,
+          completeThreadSelection && config.messengerThreadIds
+            ? new Set(config.messengerThreadIds)
+            : undefined
+        )
+      : 0;
   const totalElapsedMs = Date.now() - persistenceStartedAtMs;
 
   writeProgress(
@@ -236,8 +246,11 @@ export async function runFacebookMessengerIngestion(
   return {
     metrics: {
       archivePath,
+      reactionTargets,
       discoveredThreadCount: allThreads.length,
-      discoveredScopedThreadCount: scopedThreadCount,
+      discoveredScopedThreadCount: allThreads.filter((thread) =>
+        matchesThreadScope(thread.threadPath, selectedIds)
+      ).length,
       processedThreadCount: persistenceMetrics.threadCount,
       processedMessageCount: persistenceMetrics.messageCount,
       processedParticipantCount: persistenceMetrics.participantCount,
@@ -283,20 +296,6 @@ const formatDuration = (milliseconds: number): string => {
     .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 };
 
-const applyMaxMessagesPerThread = <T extends { readonly messages: readonly unknown[] }>(
-  thread: T,
-  maxMessagesPerThread: number,
-): T => {
-  if (maxMessagesPerThread >= thread.messages.length) {
-    return thread;
-  }
-
-  return {
-    ...thread,
-    messages: thread.messages.slice(0, maxMessagesPerThread),
-  };
-};
-
 export const selectScopedThreadsForIngestion = <
   T extends {
     readonly threadPath: string;
@@ -307,9 +306,10 @@ export const selectScopedThreadsForIngestion = <
   threadPathPrefix: string | undefined,
   threadPathStartAt: string | undefined,
   threadLimit: number | undefined,
+  selectedIds?: ReadonlySet<string>,
 ): readonly T[] => {
   const scopedThreads = threads.filter((thread) =>
-    isScopedThreadPath(thread.threadPath),
+    matchesThreadScope(thread.threadPath, selectedIds),
   );
   validateE2eeThreadShape(scopedThreads);
   const prefixFiltered =
@@ -335,12 +335,6 @@ export const selectScopedThreadsForIngestion = <
 
   return startAtFiltered.slice(0, threadLimit);
 };
-
-const countScopedThreads = (threads: readonly { readonly threadPath: string }[]): number =>
-  threads.filter((thread) => isScopedThreadPath(thread.threadPath)).length;
-
-const isScopedThreadPath = (threadPath: string): boolean =>
-  THREAD_SCOPE_PREFIXES.some((prefix) => threadPath.startsWith(prefix));
 
 const validateE2eeThreadShape = (
   threads: readonly {
@@ -374,13 +368,6 @@ const validateMessengerIngestionConfig = (
     config.messengerMetadataArchivePath.trim().length === 0
   ) {
     throw new Error('messengerMetadataArchivePath must not be empty when provided.');
-  }
-
-  if (
-    config.maxMessagesPerThread !== undefined &&
-    (!Number.isInteger(config.maxMessagesPerThread) || config.maxMessagesPerThread <= 0)
-  ) {
-    throw new Error('maxMessagesPerThread must be a positive integer when provided.');
   }
 
   if (config.chunking.chunkingVersion.trim().length === 0) {

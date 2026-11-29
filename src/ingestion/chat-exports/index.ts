@@ -1,19 +1,17 @@
 import { sha256Hex } from '../shared/hash';
 import { MessengerConversation, ParsedConversationFile } from '../facebook-messenger/types';
 
-import { loadAppleMessagesConversations } from './apple-messages';
 import { loadTelegramConversations } from './telegram';
-import { ChatExportConversation, ChatExportFormat, ChatExportLoadOptions } from './types';
+import { ChatExportConversation, MessengerAdaptedChatFormat, ChatExportLoadOptions } from './types';
 import { loadWhatsAppConversations } from './whatsapp';
 
 export * from './types';
 
 const LOADERS: Readonly<
-  Record<ChatExportFormat, (options: ChatExportLoadOptions) => Promise<readonly ChatExportConversation[]>>
+  Record<MessengerAdaptedChatFormat, (options: ChatExportLoadOptions) => Promise<readonly ChatExportConversation[]>>
 > = {
   whatsapp: loadWhatsAppConversations,
   telegram: loadTelegramConversations,
-  apple_messages: loadAppleMessagesConversations,
 };
 
 // The Messenger pipeline keys threads by a numeric id at the end of the thread
@@ -22,7 +20,7 @@ const THREAD_SCOPE = 'inbox';
 const THREAD_ID_HEX_DIGITS = 13;
 const THREAD_SLUG_MAX_LENGTH = 40;
 
-export const buildChatExportThreadPath = (format: ChatExportFormat, conversation: ChatExportConversation): string => {
+export const buildChatExportThreadPath = (format: MessengerAdaptedChatFormat, conversation: ChatExportConversation): string => {
   const numericId = BigInt(
     `0x${sha256Hex(`${format}:${conversation.chatKey}`).slice(0, THREAD_ID_HEX_DIGITS)}`,
   ).toString();
@@ -36,7 +34,7 @@ export const buildChatExportThreadPath = (format: ChatExportFormat, conversation
 
 // Messenger files list messages newest first; the pipeline restores source order from that.
 export const toMessengerConversation = (
-  format: ChatExportFormat,
+  format: MessengerAdaptedChatFormat,
   conversation: ChatExportConversation,
 ): MessengerConversation => ({
   title: conversation.title,
@@ -56,7 +54,7 @@ export const toMessengerConversation = (
 });
 
 export const loadChatExportConversationFiles = async (
-  format: ChatExportFormat,
+  format: MessengerAdaptedChatFormat,
   options: ChatExportLoadOptions,
 ): Promise<readonly ParsedConversationFile[]> => {
   const conversations = await LOADERS[format](options);

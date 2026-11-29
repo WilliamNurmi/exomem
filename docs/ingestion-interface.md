@@ -37,7 +37,7 @@ with metrics. This lifecycle is unchanged from PoC v1.
 A source's persistence step assembles a `SourceSyncBundle` and calls
 `persistSourceSync(config, bundle)`. The engine owns all writes to: collections,
 raw_items, records, record_versions, record_version_raw_items, record_relations,
-media_assets, record_version_assets, text_chunks, text_chunk_sources, chunk_embeddings —
+media_assets, record_version_assets, record_locations, text_chunks, text_chunk_sources, chunk_embeddings —
 plus current-version activation, superseded-version chunk cleanup, and the stale-record
 sweep. People/person_identities, record_participants, and collection_members remain
 source-side (people resolution is genuinely source-specific); sources reconcile them
@@ -51,6 +51,11 @@ around the engine call using the record/collection id maps in the engine result.
   author ids, record metadata, a `contentSignature`, a full version draft (the engine
   injects the signature into version metadata under the scope's signature key), and
   `rawItemLinks` resolved against the latest raw item per source path.
+- A version can carry ordered GPS observations in `version.locations`. The engine writes
+  them to `record_locations` before activating the version. A source with an empty
+  chunk scope can omit vectorization and run the sync inside its own database transaction.
+- Additive observations can set `policies.accumulateRawItemLinks` to retain evidence
+  from earlier versions and attach newly encountered exports to an unchanged version.
 - `rawItems`: content-addressed via `sha256`; the engine inserts only paths whose latest
   stored sha differs (raw-first: every export drop's payloads are kept, unchanged
   re-drops write nothing).

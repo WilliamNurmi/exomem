@@ -178,3 +178,4 @@ exomem-repo-context.zip
 
 # Owner-private project files (plans, roadmap, working notes); see AGENTS.md "Privacy boundary"
 /private/
+.zj-task

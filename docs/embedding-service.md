@@ -121,7 +121,6 @@ For iterative profiling runs on a single thread:
 
 - `--thread-path-prefix=...`
 - `--thread-limit=1`
-- `--max-messages-per-thread=100`
 
 If your source directory contains multiple Messenger metadata zips, select one explicitly:
 

@@ -40,8 +40,35 @@ export const renderSearchToolText = (response: SearchResponse): string => {
 
 export const renderGetToolText = (
   response: GetResponse,
-  unavailableThumbnails: readonly { readonly asset: RecordAssetSummary; readonly reason: string }[] = [],
-): string => [renderGetBodyText(response), renderGetAssetsText(response.related?.assets ?? [], unavailableThumbnails)].filter((part) => part.length > 0).join('\n\n');
+  unavailableThumbnails: readonly {
+    readonly asset: RecordAssetSummary;
+    readonly reason: string;
+  }[] = []
+): string =>
+  [
+    renderGetBodyText(response),
+    response.related?.reactions && renderReactions(response.related.reactions),
+    renderGetAssetsText(response.related?.assets ?? [], unavailableThumbnails),
+  ]
+    .filter((part) => part && part.length > 0)
+    .join('\n\n');
+
+const renderReactions = (
+  summary: NonNullable<NonNullable<GetResponse['related']>['reactions']>
+): string =>
+  [
+    'Reactions (' + summary.coverage + ')',
+    ...summary.items.map((r) =>
+      [
+        r.emoji,
+        r.actor ?? 'Unknown actor',
+        r.at,
+        r.status === 'retained' ? '(retained from an earlier export)' : null,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    ),
+  ].join('\n');
 
 const renderGetBodyText = (response: GetResponse): string => {
   if (response.text !== undefined) {

@@ -14,7 +14,7 @@ export const loadConversationFiles = async (
     .reduce<Promise<readonly ParsedConversationFile[]>>(async (promise, archivePath) => {
       const currentFiles = await promise;
       const rawJson = await readZipTextFile(descriptor.archivePath, archivePath);
-      const parsed = parseConversationFile(archivePath, rawJson);
+      const parsed = parseConversationFile(archivePath, rawJson, descriptor.archivePath);
 
       return [...currentFiles, parsed];
     }, Promise.resolve([]));

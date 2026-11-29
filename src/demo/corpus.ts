@@ -25,6 +25,9 @@ export interface DemoCorpusPaths {
   readonly obsidianVaultDirectory: string;
   readonly recordingsHandoffDirectory: string;
   readonly whatsAppExportDirectory: string;
+  readonly lastfmExportDirectory: string;
+  readonly appleMusicExportDirectory: string;
+  readonly spotifyExportDirectory: string;
   readonly telegramExportDirectory: string;
   readonly appleMessagesSpecPath: string;
   readonly notionExportDirectory: string;
@@ -45,6 +48,9 @@ export const resolveDemoCorpusPaths = (repositoryRoot: string = process.cwd()): 
     obsidianVaultDirectory: join(root, 'obsidian'),
     recordingsHandoffDirectory: join(root, 'recordings'),
     whatsAppExportDirectory: join(root, 'whatsapp'),
+    lastfmExportDirectory: join(root, 'lastfm'),
+    appleMusicExportDirectory: join(root, 'apple-music'),
+    spotifyExportDirectory: join(root, 'spotify'),
     telegramExportDirectory: join(root, 'telegram'),
     appleMessagesSpecPath: join(root, 'apple-messages/messages.json'),
     notionExportDirectory: join(root, 'notion/export'),
@@ -137,7 +143,7 @@ export const stageDemoAppleMessagesDatabase = async (
     database.exec(`
       CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, guid TEXT, display_name TEXT, chat_identifier TEXT);
       CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT UNIQUE);
-      CREATE TABLE message (ROWID INTEGER PRIMARY KEY, text TEXT, attributedBody BLOB, date INTEGER, is_from_me INTEGER, handle_id INTEGER);
+      CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT UNIQUE, text TEXT, attributedBody BLOB, date INTEGER, is_from_me INTEGER, handle_id INTEGER);
       CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER);
     `);
 
@@ -145,14 +151,14 @@ export const stageDemoAppleMessagesDatabase = async (
     const insertHandle = database.prepare('INSERT OR IGNORE INTO handle (id) VALUES (?)');
     const selectHandle = database.prepare('SELECT ROWID AS handle_id FROM handle WHERE id = ?');
     const insertMessage = database.prepare(
-      'INSERT INTO message (text, attributedBody, date, is_from_me, handle_id) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO message (guid, text, attributedBody, date, is_from_me, handle_id) VALUES (?, ?, ?, ?, ?, ?)',
     );
     const insertJoin = database.prepare('INSERT INTO chat_message_join (chat_id, message_id) VALUES (?, ?)');
 
     spec.chats.forEach((chat) => {
       const chatId = insertChat.run(chat.guid, chat.displayName, chat.chatIdentifier).lastInsertRowid;
 
-      chat.messages.forEach((message) => {
+      chat.messages.forEach((message, index) => {
         if (message.handle !== null) {
           insertHandle.run(message.handle);
         }
@@ -161,6 +167,7 @@ export const stageDemoAppleMessagesDatabase = async (
           message.handle === null ? 0 : Number(selectHandle.get(message.handle)?.handle_id ?? 0);
         const appleDate = BigInt(Date.parse(message.at) - APPLE_EPOCH_OFFSET_MS) * NANOSECONDS_PER_MILLISECOND;
         const messageId = insertMessage.run(
+          `demo-${chat.guid}-${index}`,
           message.attributedBodyOnly === true ? null : message.text,
           message.attributedBodyOnly === true ? encodeAttributedBody(message.text) : null,
           appleDate,

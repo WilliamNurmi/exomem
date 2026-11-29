@@ -7,10 +7,6 @@ import {
   WINDOW_GROUP_ORDER_METADATA_KEY,
 } from '../chunking/reconstruction';
 import {
-  buildMessengerTextUnits,
-  renderTextUnitsAsBodyText,
-} from '../chunking/adapters/messenger';
-import {
   persistSourceSync,
   SourceSyncBundle,
   SourceSyncResult,
@@ -25,7 +21,7 @@ import {
 } from '../engine';
 import { splitIntoBatches } from '../shared/batching';
 import { sha256Hex } from '../shared/hash';
-import { findActivePrimaryUserId } from '../shared/primary-user';
+import { associateIdentityWithPrimaryUser, findActivePrimaryUserId } from '../shared/primary-user';
 import { normalizeText } from '../shared/text-normalization';
 import { VectorizationService } from '../vectorization/types';
 
@@ -33,10 +29,8 @@ import {
   extractMessengerThreadExternalIdFromThreadPath,
   extractMessengerThreadSlugFromThreadPath,
 } from './thread-identifiers';
-import {
-  MESSENGER_MESSAGE_IDENTITY_V2_PREFIX,
-  MessengerMessageIdentityVersion,
-} from './transform';
+import { MESSENGER_MESSAGE_IDENTITY_V2_PREFIX, MessengerMessageIdentityVersion } from './transform';
+import { buildThreadTranscript, isMessengerTombstoneDisplayName } from './transcript-history';
 import { NormalizedMessage, ThreadAggregation } from './types';
 
 const MESSAGE_RECORD_TYPE_KEY = 'messenger_message';
@@ -86,14 +80,14 @@ interface ThreadDraftContext {
   readonly thread: ThreadAggregation;
   readonly threadExternalId: string;
   readonly normalizedThreadTitle: string;
-  readonly transcriptCandidateMessages: readonly NormalizedMessage[];
-  readonly transcriptBodyText: string;
+  readonly transcript: Awaited<ReturnType<typeof buildThreadTranscript>>;
   readonly participantEntities: readonly ParticipantEntity[];
 }
 
 export const persistMessengerThreads = async (
   config: MessengerPersistenceConfig,
-  threads: readonly ThreadAggregation[]
+  threads: readonly ThreadAggregation[],
+  sourcePages: readonly SyncRawItemDraft[] = []
 ): Promise<MessengerPersistenceMetrics> => {
   const log = config.writeProgress ?? (() => {});
 
@@ -102,11 +96,27 @@ export const persistMessengerThreads = async (
   const participantResolution = config.dryRun
     ? emptyParticipantResolution()
     : await ensureMessengerParticipants(config, threads);
-  const continuityTitleByThreadExternalId = await loadContinuityTitles(config, threads);
+  const storedCollections = await loadThreadCollections(config, threads);
 
   log(`Building sync drafts for ${String(threads.length)} threads...`);
-  const threadContexts = threads.map((thread) =>
-    buildThreadDraftContext(thread, participantResolution, continuityTitleByThreadExternalId)
+  const threadContexts = await threads.reduce<Promise<readonly ThreadDraftContext[]>>(
+    async (previous, thread) => {
+      const contexts = await previous;
+      const threadExternalId = extractMessengerThreadExternalIdFromThreadPath(thread.threadPath);
+      const collection = storedCollections.get(threadExternalId);
+      const transcript = await buildThreadTranscript(config.prisma, thread, collection?.id);
+      return [
+        ...contexts,
+        buildThreadDraftContext(
+          thread,
+          threadExternalId,
+          participantResolution,
+          collection?.title,
+          transcript
+        ),
+      ];
+    },
+    Promise.resolve([])
   );
   const bundle: SourceSyncBundle = {
     collections: threadContexts.map((context) => buildThreadCollectionDraft(context)),
@@ -115,7 +125,7 @@ export const persistMessengerThreads = async (
       buildTranscriptRecordDraft(config, context),
     ]),
     relations: [],
-    rawItems: threadContexts.flatMap((context) => buildMessageRawItemDrafts(context)),
+    rawItems: [...sourcePages, ...threadContexts.flatMap(buildMessageRawItemDrafts)],
     mediaAssets: [],
     versionAssetLinks: [],
     buildDesiredChunkRows: (chunkContext) =>
@@ -134,7 +144,9 @@ export const persistMessengerThreads = async (
         chunkOwnerRecordTypeKeys: [TRANSCRIPT_RECORD_TYPE_KEY],
         managedChunkTypeKeys: [...MESSENGER_MANAGED_CHUNK_TYPE_KEYS],
         relationTypeKeys: [],
-        rawItemTypeKeys: [MESSAGE_RAW_ITEM_TYPE_KEY],
+        rawItemTypeKeys: [
+          ...new Set([MESSAGE_RAW_ITEM_TYPE_KEY, ...sourcePages.map((page) => page.rawTypeKey)]),
+        ],
         signatureMetadataKeyByRecordTypeKey: {
           [TRANSCRIPT_RECORD_TYPE_KEY]: TRANSCRIPT_SIGNATURE_METADATA_KEY,
         },
@@ -143,6 +155,7 @@ export const persistMessengerThreads = async (
         // Facebook dumps are lossy over time (deleted accounts, pruned
         // threads): earlier-seen data must never be deleted by a newer dump.
         staleRecords: 'keep',
+        accumulateRawItemLinks: sourcePages.length > 0,
         relationReconciliation: 'bundle-from-scope',
         unresolvedRelations: 'skip',
       },
@@ -152,6 +165,7 @@ export const persistMessengerThreads = async (
       },
       vectorization: {
         vectorizationVersion: config.vectorizationVersion,
+        reusePrevious: sourcePages.length > 0,
         embeddingModelKey: config.vectorizationService.provider.modelKey,
         service: config.vectorizationService,
       },
@@ -165,7 +179,11 @@ export const persistMessengerThreads = async (
     log('Reconciling messenger participants and collection members...');
     await appendCollectionMembers(config, threadContexts, result);
     await appendTranscriptParticipants(config, threadContexts, result);
-    await appendMessageAuthorParticipants(config, threadContexts, participantResolution, result);
+    if (threads.some((t) => t.messages.some((m) => m.observation))) {
+      await reconcileObservedAuthors(config);
+    } else {
+      await appendMessageAuthorParticipants(config, threadContexts, participantResolution, result);
+    }
   }
 
   return {
@@ -261,17 +279,12 @@ const ensureMessengerParticipants = async (
 
     const entity = await (async (): Promise<ParticipantEntity> => {
       if (existingIdentity !== null) {
-        if (isPrimaryUser) {
-          await config.prisma.person.update({
-            where: { id: existingIdentity.personId },
-            data: {
-              isPrimaryUser: true,
-            },
-          });
-        }
+        const personId = isPrimaryUser
+          ? await associateIdentityWithPrimaryUser(config.prisma, existingIdentity)
+          : existingIdentity.personId;
 
         return {
-          personId: existingIdentity.personId,
+          personId,
           personIdentityId: existingIdentity.id,
           normalizedName,
         };
@@ -338,42 +351,25 @@ const ensureMessengerParticipants = async (
 
 const buildThreadDraftContext = (
   thread: ThreadAggregation,
+  threadExternalId: string,
   participants: ParticipantResolution,
-  continuityTitleByThreadExternalId: ReadonlyMap<string, string>
+  continuityTitle: string | null | undefined,
+  transcript: ThreadDraftContext['transcript']
 ): ThreadDraftContext => {
-  const threadExternalId = extractMessengerThreadExternalIdFromThreadPath(thread.threadPath);
   const draftThreadTitle = normalizeText(thread.threadTitle).normalizedText;
-  const continuityTitle = continuityTitleByThreadExternalId.get(threadExternalId);
   const normalizedThreadTitle =
     isMessengerTombstoneDisplayName(draftThreadTitle) &&
-    continuityTitle !== undefined &&
+    continuityTitle != null &&
     !isMessengerTombstoneDisplayName(continuityTitle)
       ? continuityTitle
       : draftThreadTitle;
-  const transcriptCandidateMessages = thread.messages.filter(
-    (message) => message.normalizedContent.trim().length > 0
-  );
-  const transcriptBodyText = renderTextUnitsAsBodyText(
-    buildMessengerTextUnits(
-      transcriptCandidateMessages.map((message) => ({
-        sourceMessageKey: message.sourceMessageKey,
-        sourceRecordVersionId: '',
-        sourceOrderKey: message.sourceOrderKey,
-        occurredAt: message.occurredAt,
-        speakerName: message.senderDisplayName,
-        normalizedText: message.normalizedContent,
-        threadPath: thread.threadPath,
-      }))
-    )
-  );
   const participantEntities = resolveThreadParticipants(thread, participants);
 
   return {
     thread,
     threadExternalId,
     normalizedThreadTitle,
-    transcriptCandidateMessages,
-    transcriptBodyText,
+    transcript,
     participantEntities,
   };
 };
@@ -444,7 +440,9 @@ const buildMessageRecordDrafts = (
     const author = participants.entityByNormalizedNameLower.get(
       normalizeText(message.senderDisplayName).normalizedText.toLowerCase()
     );
-    const normalizedTextSha256 = sha256Hex(message.normalizedContent);
+    const body =
+      message.normalizedContent || context.transcript.priorText.get(message.sourceMessageKey) || '';
+    const normalizedTextSha256 = sha256Hex(body);
 
     return {
       recordTypeKey: MESSAGE_RECORD_TYPE_KEY,
@@ -464,7 +462,7 @@ const buildMessageRecordDrafts = (
         source_order_key: message.sourceOrderKey,
         message_file_index: message.messageFileIndex,
         message_index_in_file: message.messageIndexInFile,
-        has_text: message.normalizedContent.length > 0,
+        has_text: body.length > 0,
         has_reactions: (message.payload.reactions ?? []).length > 0,
         has_media:
           (message.payload.photos ?? []).length > 0 ||
@@ -473,17 +471,19 @@ const buildMessageRecordDrafts = (
           (message.payload.audio_files ?? []).length > 0 ||
           (message.payload.files ?? []).length > 0,
       },
-      contentSignature: buildMessengerMessageSignature(message),
+      contentSignature: message.observation?.signature ?? buildMessengerMessageSignature(message),
       version: {
         title: context.normalizedThreadTitle,
-        bodyText: message.normalizedContent.length > 0 ? message.normalizedContent : null,
+        bodyText: body || null,
         startAt: message.occurredAt,
         endAt: message.occurredAt,
         metadata: {
           thread_path: context.thread.threadPath,
           source_message_key: message.sourceMessageKey,
           source_order_key: message.sourceOrderKey,
-          normalization_version: MESSENGER_NORMALIZATION_VERSION,
+          normalization_version:
+            message.observation?.normalizationVersion ?? MESSENGER_NORMALIZATION_VERSION,
+          observation_signature: message.observation?.signature,
           normalization_steps: message.normalizationSteps,
           raw_text_sha256: sha256Hex(message.rawContent),
           normalized_text_sha256: normalizedTextSha256,
@@ -497,12 +497,18 @@ const buildMessageRecordDrafts = (
           sourcePath: message.sourcePath,
           derivationTypeKey: 'normalized_from_raw_message',
         },
+        ...(message.observation
+          ? [message.observation.pageLink]
+          : message.originalPageLink
+            ? [message.originalPageLink]
+            : []),
       ],
     };
   });
 
 export const buildMessengerTranscriptSignature = (options: {
   readonly transcriptBodyText: string;
+  readonly sourceSignature: string;
   readonly chunkingVersion: string;
   readonly chunkLayers: readonly ChunkLayerConfig[];
   readonly tokenCounterKey: string;
@@ -511,6 +517,7 @@ export const buildMessengerTranscriptSignature = (options: {
   const bodySha256 = sha256Hex(options.transcriptBodyText);
   const signaturePayload = {
     transcript_body_sha256: bodySha256,
+    source_signature: options.sourceSignature,
     chunking_version: options.chunkingVersion,
     chunking_layers: summarizeChunkLayers(options.chunkLayers),
     token_counter_key: options.tokenCounterKey,
@@ -530,15 +537,14 @@ const buildTranscriptRecordDraft = (
   context: ThreadDraftContext
 ): SyncRecordDraft => {
   const transcriptSignature = buildMessengerTranscriptSignature({
-    transcriptBodyText: context.transcriptBodyText,
+    transcriptBodyText: context.transcript.bodyText,
+    sourceSignature: context.transcript.sourceSignature,
     chunkingVersion: config.chunkingVersion,
     chunkLayers: config.chunkLayers,
     tokenCounterKey: config.tokenCounter.key,
     vectorizationVersion: config.vectorizationVersion,
   });
-  const messages = context.thread.messages;
-  const occurredAt = messages.length > 0 ? messages[0].occurredAt : null;
-  const endAt = messages.length > 0 ? messages[messages.length - 1].occurredAt : null;
+  const { messageCount, startAt: occurredAt, endAt, bodyText } = context.transcript;
 
   return {
     recordTypeKey: TRANSCRIPT_RECORD_TYPE_KEY,
@@ -550,17 +556,17 @@ const buildTranscriptRecordDraft = (
       thread_external_id: context.threadExternalId,
       thread_path: context.thread.threadPath,
       thread_title: context.normalizedThreadTitle,
-      message_count: messages.length,
+      message_count: messageCount,
     },
     contentSignature: transcriptSignature.signature,
     version: {
       title: context.normalizedThreadTitle,
-      bodyText: context.transcriptBodyText,
+      bodyText,
       startAt: occurredAt,
       endAt,
       metadata: {
         thread_path: context.thread.threadPath,
-        message_count: messages.length,
+        message_count: messageCount,
         chunking_version: config.chunkingVersion,
         chunking_layers: summarizeChunkLayers(config.chunkLayers),
         token_counter_key: config.tokenCounter.key,
@@ -579,11 +585,11 @@ const buildMessageRawItemDrafts = (context: ThreadDraftContext): readonly SyncRa
     sourcePath: message.sourcePath,
     externalId: message.sourceMessageKey,
     sourceTimestamp: message.occurredAt,
-    payloadJson: message.payload as unknown,
+    payloadJson: message.observation?.payload ?? message.originalPayload ?? message.payload,
     textPayload: message.rawContent.length > 0 ? message.rawContent : null,
     sha256: sha256Hex(
       JSON.stringify({
-        payload_json: message.payload,
+        payload_json: message.observation?.payload ?? message.originalPayload ?? message.payload,
         text_payload: message.rawContent.length > 0 ? message.rawContent : null,
       })
     ),
@@ -620,33 +626,20 @@ export const buildMessengerDesiredChunkRows = async (
       );
     }
 
-    const transcriptUnits = buildMessengerTextUnits(
-      context.transcriptCandidateMessages.map((message) => {
-        const messageVersion =
-          chunkContext.activeVersionByIdentityKey[
-            syncRecordIdentityKey({
-              recordTypeKey: MESSAGE_RECORD_TYPE_KEY,
-              externalId: message.sourceMessageKey,
-            })
-          ];
-
-        if (messageVersion === undefined) {
-          throw new Error(
-            `Missing record version id for message "${message.sourceMessageKey}".`
-          );
-        }
-
-        return {
-          sourceMessageKey: message.sourceMessageKey,
-          sourceRecordVersionId: messageVersion.versionId,
-          sourceOrderKey: message.sourceOrderKey,
-          occurredAt: message.occurredAt,
-          speakerName: message.senderDisplayName,
-          normalizedText: message.normalizedContent,
-          threadPath: context.thread.threadPath,
-        };
-      })
-    );
+    const transcriptUnits = context.transcript.units.map((unit) => {
+      if (unit.sourceRecordVersionId) return unit;
+      const messageVersion =
+        chunkContext.activeVersionByIdentityKey[
+          syncRecordIdentityKey({
+            recordTypeKey: MESSAGE_RECORD_TYPE_KEY,
+            externalId: unit.unitKey,
+          })
+        ];
+      if (messageVersion === undefined) {
+        throw new Error(`Missing record version id for message "${unit.unitKey}".`);
+      }
+      return { ...unit, sourceRecordVersionId: messageVersion.versionId };
+    });
 
     if (transcriptUnits.length === 0) {
       return accumulator;
@@ -781,6 +774,27 @@ const appendTranscriptParticipants = async (
     });
   });
 };
+
+// Read the active author after version activation so renamed senders and interrupted imports converge.
+async function reconcileObservedAuthors(config: MessengerPersistenceConfig): Promise<void> {
+  await config.prisma.$transaction([
+    config.prisma.$executeRaw`
+      DELETE FROM record_participants p USING records r
+      WHERE p.record_id = r.id AND p.role_key = 'author'
+        AND r.source_id = ${config.sourceId}::uuid AND r.record_type_key = ${MESSAGE_RECORD_TYPE_KEY}
+        AND p.person_id IS DISTINCT FROM r.author_person_id
+    `,
+    config.prisma.$executeRaw`
+      INSERT INTO record_participants (id, record_id, person_id, person_identity_id, role_key, metadata, created_at, updated_at)
+      SELECT gen_random_uuid(), r.id, r.author_person_id, r.author_identity_id, 'author',
+             jsonb_build_object('source', 'message_sender'), now(), now()
+      FROM records r WHERE r.source_id = ${config.sourceId}::uuid
+        AND r.record_type_key = ${MESSAGE_RECORD_TYPE_KEY} AND r.author_person_id IS NOT NULL
+      ON CONFLICT (record_id, person_id, role_key) DO UPDATE SET person_identity_id = EXCLUDED.person_identity_id,
+        updated_at = now() WHERE record_participants.person_identity_id IS DISTINCT FROM EXCLUDED.person_identity_id
+    `,
+  ]);
+}
 
 /**
  * Author participants only need refreshing for records the engine created or
@@ -965,18 +979,10 @@ const readChunkMetadataInteger = (
   return value;
 };
 
-const MESSENGER_TOMBSTONE_DISPLAY_NAMES = new Set(['facebook user', '[unknown_sender]']);
-
-export const isMessengerTombstoneDisplayName = (displayName: string): boolean => {
-  const normalizedLower = normalizeText(displayName).normalizedText.toLowerCase();
-
-  return normalizedLower.length === 0 || MESSENGER_TOMBSTONE_DISPLAY_NAMES.has(normalizedLower);
-};
-
-const loadContinuityTitles = async (
+const loadThreadCollections = async (
   config: MessengerPersistenceConfig,
   threads: readonly ThreadAggregation[]
-): Promise<ReadonlyMap<string, string>> => {
+): Promise<ReadonlyMap<string, { readonly id: string; readonly title: string | null }>> => {
   const threadExternalIds = threads.map((thread) =>
     extractMessengerThreadExternalIdFromThreadPath(thread.threadPath)
   );
@@ -994,6 +1000,7 @@ const loadContinuityTitles = async (
       },
     },
     select: {
+      id: true,
       externalId: true,
       title: true,
     },
@@ -1001,9 +1008,7 @@ const loadContinuityTitles = async (
 
   return new Map(
     collections.flatMap((collection) =>
-      collection.externalId === null || collection.title === null
-        ? []
-        : [[collection.externalId, collection.title] as const]
+      collection.externalId === null ? [] : [[collection.externalId, collection] as const]
     )
   );
 };

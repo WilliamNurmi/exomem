@@ -11,10 +11,10 @@ export const indexByKey = <T>(
   return Object.fromEntries(byKey);
 };
 
-export const groupByKey = <T>(
+export const groupByToMap = <T>(
   values: readonly T[],
   selectKey: (value: T) => string
-): Readonly<Record<string, readonly T[] | undefined>> => {
+): ReadonlyMap<string, readonly T[]> => {
   const byKey = new Map<string, T[]>();
 
   values.forEach((value) => {
@@ -29,8 +29,14 @@ export const groupByKey = <T>(
     group.push(value);
   });
 
-  return Object.fromEntries(byKey);
+  return byKey;
 };
+
+export const groupByKey = <T>(
+  values: readonly T[],
+  selectKey: (value: T) => string
+): Readonly<Record<string, readonly T[] | undefined>> =>
+  Object.fromEntries(groupByToMap(values, selectKey));
 
 export const uniqueStrings = (values: readonly string[]): readonly string[] => [
   ...new Set(values),

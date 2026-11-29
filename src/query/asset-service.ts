@@ -104,15 +104,9 @@ export const createAssetService =
       throw new AssetVariantUnavailableError({ assetId: stored.id, variant, modality: stored.modality });
     }
 
-    if (variant === 'original' && stored.fileSizeBytes !== null && stored.fileSizeBytes > MAX_ASSET_READ_BYTES) {
-      throw new AssetTooLargeError({ assetId: stored.id, sizeBytes: stored.fileSizeBytes, thumbnailAvailable: hasThumbnail(stored) });
-    }
-
-    const original = await readStoredBytes(input.prisma, stored);
-
-    if (variant === 'original' && original.length > MAX_ASSET_READ_BYTES) {
-      throw new AssetTooLargeError({ assetId: stored.id, sizeBytes: original.length, thumbnailAvailable: hasThumbnail(stored) });
-    }
+    checkOriginalSize(stored, variant, stored.fileSizeBytes);
+    const original = await readStoredBytes(input.prisma, stored, variant);
+    checkOriginalSize(stored, variant, original.length);
 
     return variant === 'thumbnail'
       ? {
@@ -128,6 +122,20 @@ export const createAssetService =
           bytes: original,
         };
   };
+
+const checkOriginalSize = (
+  asset: StoredAsset,
+  variant: AssetVariant,
+  size: number | null
+): void => {
+  if (variant === 'original' && size !== null && size > MAX_ASSET_READ_BYTES) {
+    throw new AssetTooLargeError({
+      assetId: asset.id,
+      sizeBytes: size,
+      thumbnailAvailable: hasThumbnail(asset),
+    });
+  }
+};
 
 export const hasThumbnail = (asset: { readonly modality: ContentModality }): boolean => asset.modality === ContentModality.IMAGE;
 
@@ -192,7 +200,7 @@ const isAssetVisible = (asset: StoredAsset, exclude: ReadAssetRequest['exclude']
 // `zip://<archive>#<entry>` pointer, or a path relative to the source's import
 // input (for example the Obsidian vault), which the latest successful import
 // batch names.
-const readStoredBytes = async (prisma: PrismaClient, asset: StoredAsset): Promise<Buffer> => {
+const readStoredBytes = async (prisma: PrismaClient, asset: StoredAsset, variant: AssetVariant): Promise<Buffer> => {
   try {
     if (asset.storagePath.startsWith(ZIP_STORAGE_PREFIX)) {
       return await readZipMember(asset.storagePath.slice(ZIP_STORAGE_PREFIX.length));
@@ -207,8 +215,10 @@ const readStoredBytes = async (prisma: PrismaClient, asset: StoredAsset): Promis
       throw new Error('not a regular file');
     }
 
+    checkOriginalSize(asset, variant, fileStat.size);
     return await readFile(absolutePath);
   } catch (error) {
+    if (error instanceof AssetTooLargeError) throw error;
     throw new AssetFileMissingError(asset.id, error instanceof Error ? error.message : String(error));
   }
 };

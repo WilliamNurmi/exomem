@@ -93,6 +93,9 @@ void test('demo ingest plan runs every demo source against the corpus', () => {
       'ingest:apple-messages',
       'ingest:notion',
       'ingest:apple-notes',
+      'ingest:apple-music',
+      'ingest:lastfm',
+      'ingest:spotify',
     ],
   );
   assert.ok(plan[0].args.includes(`--primary-user-name=${DEMO_OWNER_NAME}`));

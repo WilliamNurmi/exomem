@@ -5,7 +5,7 @@ import {
   buildThreadAggregations,
   MESSENGER_MESSAGE_IDENTITY_V2_PREFIX,
 } from '../ingestion/facebook-messenger/transform';
-import { isMessengerTombstoneDisplayName } from '../ingestion/facebook-messenger/persistence';
+import { isMessengerTombstoneDisplayName } from '../ingestion/facebook-messenger/transcript-history';
 import {
   MessengerMessage,
   ParsedConversationFile,

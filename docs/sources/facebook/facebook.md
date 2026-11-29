@@ -17,7 +17,7 @@ When multiple ZIP archives are present, the current Messenger ingestion identifi
 Briefly:
 
 - Scan all `*.zip` files in the source directory.
-- Select archives containing `your_facebook_activity/messages/(inbox|e2ee_cutover)/**/message_*.json`.
+- Select archives containing `message_*.json` in a supported conversation folder under `your_facebook_activity/messages/`.
 - Require exactly one matching archive; zero or multiple matches are treated as ingestion errors.
 - Validate required Messenger root files exist in that archive:
   - `your_facebook_activity/messages/messaging_settings.json`

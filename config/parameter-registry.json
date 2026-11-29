@@ -1,6 +1,64 @@
 {
   "version": 1,
   "sharedParameters": {
+    "embeddingConcurrency": {
+      "cliFlag": "embedding-concurrency",
+      "type": "number",
+      "default": 1,
+      "description": "Embedding concurrency.",
+      "helpDefault": "1"
+    },
+    "openAiOrgId": {
+      "cliFlag": "openai-org-id",
+      "type": "string",
+      "envVars": ["OPENAI_ORG_ID"],
+      "description": "Optional organization header for openai_compatible backend.",
+      "helpDefault": "$OPENAI_ORG_ID"
+    },
+    "openAiApiKey": {
+      "cliFlag": "openai-api-key",
+      "type": "string",
+      "envVars": ["OPENAI_API_KEY"],
+      "secret": true,
+      "description": "API key for openai_compatible backend.",
+      "helpDefault": "$OPENAI_API_KEY"
+    },
+    "embeddingEndpoint": {
+      "cliFlag": "embedding-endpoint",
+      "type": "string",
+      "envVars": ["EXTERNAL_EMBEDDINGS_ENDPOINT", "EXOMEM_EMBEDDINGS_ENDPOINT"],
+      "default": "http://127.0.0.1:8000/v1/embeddings",
+      "description": "OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM).",
+      "helpDefault": "$EXTERNAL_EMBEDDINGS_ENDPOINT | $EXOMEM_EMBEDDINGS_ENDPOINT | http://127.0.0.1:8000/v1/embeddings"
+    },
+    "embeddingDimensions": {
+      "cliFlag": "embedding-dimensions",
+      "type": "number",
+      "envVars": ["EMBEDDING_DIMENSIONS"],
+      "description": "Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly.",
+      "helpDefault": "$EMBEDDING_DIMENSIONS | inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384"
+    },
+    "embeddingBackendType": {
+      "cliFlag": "embedding-backend-type",
+      "type": "enum",
+      "enumValues": ["openai_compatible", "deterministic"],
+      "default": "openai_compatible",
+      "description": "Embedding backend type.",
+      "helpDefault": "openai_compatible",
+      "testOnly": true,
+      "notes": "deterministic backend is test-only and not intended for semantic retrieval quality"
+    },
+    "importLabel": {
+      "cliFlag": "import-label",
+      "type": "string",
+      "description": "Optional import batch label."
+    },
+    "dryRun": {
+      "cliFlag": "dry-run",
+      "type": "boolean",
+      "default": false,
+      "description": "Record the import plan without persisting exports or observations."
+    },
     "embeddingModelName": {
       "type": "string",
       "envVars": ["EMBEDDING_MODEL_NAME"],
@@ -57,6 +115,36 @@
         }
       ]
     },
+    "location_ingest": {
+      "name": "Location history ingest",
+      "description": "Import timestamped GPS observations from Location Log JSON and GPX tracks.",
+      "parameters": [
+        {
+          "key": "inputPath",
+          "cliFlag": "input-path",
+          "type": "string",
+          "default": "data/location",
+          "defaultExpression": "$DATA_DIR/location",
+          "description": "One export file or a directory containing JSON and GPX exports."
+        },
+        { "shared": "dryRun" }
+      ]
+    },
+    "google_maps_ingest": {
+      "name": "Google Maps Timeline ingest",
+      "description": "Import timestamped positions and route points from Google Maps location history.",
+      "parameters": [
+        {
+          "key": "inputPath",
+          "cliFlag": "input-path",
+          "type": "string",
+          "default": "data/google-maps",
+          "defaultExpression": "$DATA_DIR/google-maps",
+          "description": "One Timeline JSON file or a directory containing phone or extracted Takeout location history JSON."
+        },
+        { "shared": "dryRun" }
+      ]
+    },
     "messenger_ingest": {
       "name": "Messenger ingest",
       "description": "Configuration parameters for src/scripts/ingest-facebook-messenger.ts",
@@ -100,6 +188,19 @@
           "description": "Explicit Messenger metadata zip archive path when multiple candidates exist in the source directory."
         },
         {
+          "key": "listMessengerThreads",
+          "cliFlag": "list-threads",
+          "type": "boolean",
+          "default": false,
+          "description": "List Messenger thread IDs, titles, counts and known participant matches from the archive as JSON. Runs without database writes or embeddings."
+        },
+        {
+          "key": "messengerThreadIdsFile",
+          "cliFlag": "thread-ids-file",
+          "type": "string",
+          "description": "Import only the reviewed Messenger threads present in this archive. Supply a local JSON array of numeric thread IDs as strings. Includes any supported conversation folder."
+        },
+        {
           "key": "threadLimit",
           "cliFlag": "thread-limit",
           "type": "number",
@@ -116,12 +217,6 @@
           "cliFlag": "thread-path-start-at",
           "type": "string",
           "description": "Only process scoped threads whose thread_path is lexicographically >= this value (useful for resuming)."
-        },
-        {
-          "key": "maxMessagesPerThread",
-          "cliFlag": "max-messages-per-thread",
-          "type": "number",
-          "description": "Limit number of messages processed per thread (oldest-first) for iterative/dev runs."
         },
         {
           "key": "primaryUserName",
@@ -222,6 +317,202 @@
           "description": "Enable detailed timing breakdown logs for profiling.",
           "helpDefault": "false"
         },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "apple_voice_memos_ingest": {
+      "name": "Apple Voice Memos ingest",
+      "description": "Configuration parameters for src/scripts/ingest-apple-voice-memos.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/apple-voice-memos",
+          "defaultExpression": "$DATA_DIR/apple-voice-memos",
+          "description": "Copied Voice Memos Recordings folder containing CloudRecordings.db and audio.",
+          "helpDefault": "$DATA_DIR/apple-voice-memos | data/apple-voice-memos"
+        },
+        { "shared": "importLabel" },
+        { "shared": "embeddingBackendType" },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        { "shared": "embeddingDimensions" },
+        { "shared": "embeddingEndpoint" },
+        { "shared": "openAiApiKey" },
+        { "shared": "openAiOrgId" },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        { "shared": "embeddingConcurrency" },
+        { "shared": "dryRun" }
+      ]
+    },
+    "instagram_ingest": {
+      "name": "Instagram ingest",
+      "description": "Configuration parameters for src/scripts/ingest-instagram.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/instagram",
+          "defaultExpression": "$DATA_DIR/instagram",
+          "description": "Directory containing the ZIP parts of one Instagram JSON messages export.",
+          "helpDefault": "$DATA_DIR/instagram | data/instagram"
+        },
+        { "shared": "importLabel" },
+        { "shared": "embeddingBackendType" },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        { "shared": "embeddingDimensions" },
+        { "shared": "embeddingEndpoint" },
+        { "shared": "openAiApiKey" },
+        { "shared": "openAiOrgId" },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        { "shared": "embeddingConcurrency" },
+        { "shared": "dryRun" }
+      ]
+    },
+    "spotify_ingest": {
+      "name": "Spotify ingest",
+      "description": "Configuration parameters for src/scripts/ingest-spotify.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/spotify",
+          "defaultExpression": "$DATA_DIR/spotify",
+          "description": "Directory containing official Spotify history ZIPs or extracted JSON files.",
+          "helpDefault": "$DATA_DIR/spotify | data/spotify"
+        },
+        { "shared": "importLabel" },
+        { "shared": "embeddingBackendType" },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        { "shared": "embeddingDimensions" },
+        { "shared": "embeddingEndpoint" },
+        { "shared": "openAiApiKey" },
+        { "shared": "openAiOrgId" },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        { "shared": "embeddingConcurrency" },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "apple_music_ingest": {
+      "name": "Apple Music ingest",
+      "description": "Configuration parameters for src/scripts/ingest-apple-music.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/apple-music",
+          "defaultExpression": "$DATA_DIR/apple-music",
+          "description": "Apple Media Services ZIP packages, extracted listening history files, or local Music snapshots.",
+          "helpDefault": "$DATA_DIR/apple-music | data/apple-music"
+        },
+        { "shared": "importLabel" },
+        { "shared": "embeddingBackendType" },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        { "shared": "embeddingDimensions" },
+        { "shared": "embeddingEndpoint" },
+        { "shared": "openAiApiKey" },
+        { "shared": "openAiOrgId" },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        { "shared": "embeddingConcurrency" },
+        {
+          "key": "dryRun",
+          "cliFlag": "dry-run",
+          "type": "boolean",
+          "default": false,
+          "description": "Parse + transform only, no canonical/raw writes.",
+          "helpDefault": "false"
+        }
+      ]
+    },
+    "lastfm_ingest": {
+      "name": "Last.fm ingest",
+      "description": "Configuration parameters for src/scripts/ingest-lastfm.ts",
+      "parameters": [
+        {
+          "key": "sourceDirectoryPath",
+          "cliFlag": "source-dir",
+          "type": "string",
+          "default": "data/lastfm",
+          "defaultExpression": "$DATA_DIR/lastfm",
+          "description": "Last.fm Stats JSON or CSV listening history exports.",
+          "helpDefault": "$DATA_DIR/lastfm | data/lastfm"
+        },
+        { "shared": "importLabel" },
+        { "shared": "embeddingBackendType" },
+        {
+          "shared": "embeddingModelName",
+          "cliFlag": "embedding-model-name",
+          "description": "Embedding model name metadata.",
+          "helpDefault": "$EMBEDDING_MODEL_NAME | microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)"
+        },
+        { "shared": "embeddingDimensions" },
+        { "shared": "embeddingEndpoint" },
+        { "shared": "openAiApiKey" },
+        { "shared": "openAiOrgId" },
+        {
+          "shared": "embeddingBatchSize",
+          "cliFlag": "embedding-batch-size",
+          "description": "Embedding batch size.",
+          "helpDefault": "$EMBEDDING_BATCH_SIZE | 4"
+        },
+        { "shared": "embeddingConcurrency" },
         {
           "key": "dryRun",
           "cliFlag": "dry-run",

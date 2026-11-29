@@ -207,6 +207,10 @@ const createRecordingServices = (): {
         requests.push(request);
         return stub.capabilities(request);
       },
+      get: (request) => {
+        requests.push(request);
+        return stub.get(request);
+      },
       expand: () => Promise.resolve(expandResponse),
     },
   };
@@ -244,6 +248,10 @@ void test('scoped services inject exclusions and filter get/expand results', asy
   ]);
   assert.equal(capabilities.feedback.dogfoodingLogPath, undefined);
   assert.equal(capabilities.access.remoteExposurePolicy, 'applied');
+
+  const metadataRequest = { target: { ref: { id: 'focus' } }, include: { metadata: true } };
+  await scoped.get(metadataRequest);
+  assert.deepEqual(recording.requests[recording.requests.length - 1], { ...metadataRequest, exclude });
 
   const expanded = await scoped.expand({ ref: { id: 'focus' } });
 

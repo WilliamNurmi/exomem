@@ -32,6 +32,8 @@ For example, the project aims to enable personal AI assistant use cases like
   - Selective sharing of shared memories
 - _"Hey Exomem, when was it?"_
   - Auto-recall mid-conversation, based cached last minute of audio before the wake word
+- _"Let's create a cute Valentine's day video for my girlfriend, telling the story of how we met based on our first half a year of messages and memories together. As for music, pick some defining track that we used to listen to together at the time."_
+
 
 ## Getting started
 
@@ -41,11 +43,13 @@ To do it by hand, follow [Quick Start](#quick-start-fresh-clone-compose-local) b
 
 ## What works today
 
-- **Sources**: importers for Facebook Messenger, Twitter/X, Roam Research and Obsidian (incremental vault sync), plus MVP importers for WhatsApp, Telegram, Apple Messages, Apple Notes and Notion.
-  - Voice recordings are imported from transcripts written by a separate transcription pipeline; Exomem does not transcribe audio itself (`docs/sources/recordings/recordings.md`).
+- **Sources**: importers for Facebook Messenger, Instagram direct messages, Twitter/X, Roam Research, Obsidian (incremental vault sync), WhatsApp (local iPhone backups and individual chat exports), and Apple Messages (macOS snapshots with media), plus MVP importers for Telegram, Apple Notes and Notion.
+  - Apple Voice Memos imports original audio and Apple transcripts from a synced Mac library. An optional on-device Apple Dictation helper can fill in missing transcripts (`docs/sources/apple-voice-memos/apple-voice-memos.md`).
+  - Other voice recordings can be imported from external transcript artifacts (`docs/sources/recordings/recordings.md`).
   - Exports are stored as-is, then normalised into versioned record records, chunked and embedded.
   - `docs/sources.md` lists every source with its export playbook;
   - `pnpm sources:status` shows what is on this machine.
+- **Listening history**: import Apple Music history with `pnpm ingest:apple-music`, Spotify plays with `pnpm ingest:spotify`, or Last.fm scrobbles with `pnpm ingest:lastfm` and browse them by time, track, artist or show.
 - **Retrieval**: hybrid search over pgvector, semantic ANN fused with lexical tiers (`docs/retrieval-reranking.md`).
 - **Assistant access**
   - **An MCP server** for agents like ChatGPT, Claude, codex, claude code, or Hermes, over HTTP or stdio, with `search`, `get`, `expand`, `list_collections`, `list_records` and `resolve_person` (`docs/agent-interface-spec.md`, `docs/mcp-http.md`).
@@ -81,61 +85,65 @@ A roughly prioritised list of what is done and what comes next.
 - [x] MCP query interface (stdio and Streamable HTTP) with payload budgets and deduplication
 - [x] Soft-delete safe query layer
 - [x] One-liner setup with Docker Compose
-- [x] Exomemory plugin for the ChatGPT and Claude directories, the exomem.io relay, a synthetic demo workspace and a setup skill for agentic assistants
+- [x] Exomemory plugin for the ChatGPT and Claude directories, the exomem.io relay, a synthetic demo workspace
 
-### Next
+### Sources
 
-- [ ] Sources from exports
-  - [ ] Spotify play history
-  - [ ] GPS / Google Maps location history
-  - [ ] Instagram
-  - [~] WhatsApp
-    - MVP importer for in-app chat exports (`pnpm ingest:whatsapp`, `docs/sources/whatsapp/whatsapp.md`)
-    - whole-account export / sync still open
-  - [~] Telegram
-    - MVP importer for the Telegram Desktop JSON export (`pnpm ingest:telegram`)
-    - media and tests still open
-  - [~] Apple Messages
-    - MVP importer for a copy of `chat.db` (`pnpm ingest:apple-messages`)
-    - real-world testing, contact names, attachments and reactions still open
-  - [~] Apple Notes
-    - MVP importer for Markdown exports (`pnpm ingest:apple-notes`)
-    - reading the Notes database directly still open
-  - [~] Notion
-    - MVP importer for the Markdown & CSV export (`pnpm ingest:notion`)
-    - database CSVs and the API still open
-  - [ ] Discord
-  - [ ] Apple Voice Memos: import the transcripts Apple keeps with each memo, so voice memos work without a transcription pipeline of your own. First check where recent iOS and macOS versions store them and in what format
-  - [ ] Apple Music play history
-  - [ ] Apple Photos — the record body is the photo's searchable text (caption, OCR, face names); the image itself is served through the `exomem://asset` resource and `get` thumbnails (see `docs/agent-interface-spec.md`, Resources)
+- [x] Spotify play history (Extended Streaming History and Account Data exports, including podcast and video plays)
+- [x] Location Log GPS history from JSON and GPX tracks (`pnpm ingest:location`)
+- [x] Google Maps Timeline GPS points from Android, iPhone and legacy Takeout JSON (`pnpm ingest:google-maps`)
+- [x] Instagram direct messages from Meta JSON exports (`pnpm ingest:instagram`)
+- [x] Apple Messages from macOS snapshots, with contact labels, attachments, replies and tapbacks (`pnpm export:apple-messages`, `pnpm ingest:apple-messages`)
+- [x] Apple Voice Memos from a copied macOS library (`pnpm ingest:apple-voice-memos`)
+- [~] Apple Notes, MVP importer for Markdown exports (`pnpm ingest:apple-notes`), dogfooding and possible reading the Notes database directly still open
+- [~] Notion: MVP importer for the Markdown & CSV export (`pnpm ingest:notion`), dogfooding, database CSVs and the API still todo
+- [ ] Discord
+- [ ] Telegram
+  - MVP importer for the Telegram Desktop JSON export (`pnpm ingest:telegram`)
+  - Proper full account import with media and tests still open
+- [~] WhatsApp (`pnpm ingest:whatsapp`, `docs/sources/whatsapp/whatsapp.md`) from
+  - [x] in-app chat text exports
+  - [x] local iPhone backup export and ingestion, plus iOS and Android text exports
+  - [ ] Android device backup ingestion remains open
+- [x] Apple Music play history from Apple Media Services account exports and local Music library play counters
+- [x] Last.fm scrobble history from Last.fm Stats JSON and CSV datasets
+
+
+### Setup
+- [x] MVP setup skill for agentic assistants (untested)
+- [ ] Polished AI-assisted export, setup and ingestion for the top sources
+  - Make it maximally autonomous, so that an assistant with email and a browser can do the exports with minimal user involvement (a one-time login to each source platform)
+- [ ] End-to-end dogfooding of the setup skill: on Windows, from scratch on a Mac, and with someone else
 - [ ] Receipts mode & X.com app
   - "When did I first say/notice/predict X?" — a first-class workflow that returns dated excerpts, source links, and a share-ready card/thread
   - X.com app, with exomem.io & x.com account linkage
   - ability to tap into one's own Exomem via an X mention
-- [ ] Polished AI-assisted export, setup and ingestion for the top sources
-  - Make it maximally autonomous, so that an assistant with email and a browser can do the exports with minimal user involvement (a one-time login to each source platform)
-- [ ] End-to-end dogfooding of the setup skill: on Windows, from scratch on a Mac, and with someone else
-- [ ] Live, continuous source digestion
-  - Hypothesis: a simulated or connected phone and/or browser with all of the user's platforms connected, and an agentic process triggering on notifications
-- [ ] Universal messaging app
 
 ### Features
 
-- [ ] Hybrid search (semantic + BM25)
-- [ ] Aliases / nicknames
+
+- [ ] Live, continuous source digestion
+  - Hypothesis: a simulated or connected phone and/or browser with all of the user's platforms connected, and an agentic process triggering on notifications
+- [ ] Universal messaging app
+- [ ] (Apple) Photos
+  - [ ] MVP: the record body is the photo's searchable text (caption, OCR, face names), with people and location metadata ingested, and the image itself is served through the `exomem://asset` resource and `get` thumbnails (see `docs/agent-interface-spec.md`, Resources)
+  - [ ] Native image & text embedding search
+
+
+### Runners up
+
+Ideas
+
+- [ ] Opinionated MCP prompts, such as build-topic-timeline or brief-me-on-person
+- [ ] Graph-aware Roam/Obsidian lenses: first-class workflows for "pages referencing X", "backlinks around X", "decision lineage", and "same-day / adjacent-day context". The graph is already in the DB; search is just underusing it
+- [ ] Salience extraction: tag records as predictions, decisions, questions, lessons and follow-ups, and rank tagged content above untagged
+- [ ] Share-safe redaction: one-click anonymisation of names, nicknames, handles, thread titles and sensitive snippets for public sharing
 - [ ] Web UI / Memory Explorer
 
+Data architecture / algorithmic improvements
 
-
-### Runners up ideas
-
-- Opinionated MCP prompts, such as build-topic-timeline or brief-me-on-person
-- Graph-aware Roam lenses: first-class workflows for "pages referencing X", "backlinks around X", "decision lineage", and "same-day / adjacent-day context". The graph is already in the DB; search is just underusing it
-- Salience extraction: tag records as predictions, decisions, questions, lessons and follow-ups, and rank tagged content above untagged
-- Share-safe redaction: one-click anonymisation of names, nicknames, handles, thread titles and sensitive snippets for public sharing
-
-Data architecture improvements
-
+- [ ] Hybrid search (semantic + BM25)
+- [ ] Aliases / nicknames
 - [ ] Temporal/event clustering: query and group hits into episodes instead of isolated passages
 - [ ] Proper support for multiple window sizes at query time (revisit reranking, or a lighter approach for normalising scores across window sizes)
 - [ ] Note-block retrieval attribution: `note_block` records own no chunks (all note text is chunked on the owning page), so `filter.recordTypeKeys=["note_block"]` legitimately matches nothing and blocks never surface as search hits, even when one contains the queried text verbatim; attribute page-chunk hits back to their source blocks via `text_chunk_sources` (or give blocks their own chunks)
@@ -156,7 +164,6 @@ The following are out of the current stage (mostly listed for over eager AIs):
   - the PoC is built as a single-user framework to be used on a secure laptop
   - multi-user / household data sharing
     - a single user's data will contain metadata/links to multiple people though, so people entities tracked across data sources are in scope
-- real time sync
 - data deletion / deletion propagation (other than basic `deletedAt` timestamping)
 - many or most other things; if you come across something that should be outscoped, ask
 

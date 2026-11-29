@@ -35,6 +35,26 @@ All Messenger data is under:
 - `message_requests/<thread_slug>/message_*.json`
 - `legacy_threads/<thread_slug>/message_*.json`
 
+### Reviewing and selecting conversations
+
+The default import covers `inbox` and `e2ee_cutover`. Run
+`pnpm --silent ingest:messenger --list-threads --metadata-archive-path=<zip>`
+to review all six folders before choosing individual threads. The JSON preview
+reports counts per conversation across its pages. Known participant matches
+use the names of people who exchanged text with the export owner in a direct
+conversation in the default folders. The matcher excludes placeholder names. If the owner cannot be
+identified from the direct chats, supply `--primary-user-name=<name>`.
+
+To import a reviewed selection, pass `--thread-ids-file=<file>` with a JSON
+array of numeric IDs written as strings, for example `["10000000000101"]`.
+This selects matching conversations across all six folders. Apply the selection
+to each overlapping export oldest first. A partial newer export retains earlier
+message text in the searchable transcript.
+
+Automatic archive discovery considers ZIPs that contain pages in the requested
+folders or with the selected thread IDs. If several ZIPs match, use
+`--metadata-archive-path=<zip>` to choose one.
+
 ### Shared assets
 
 - `stickers_used/*.png`
@@ -228,14 +248,15 @@ Keep both raw and normalized text with explicit provenance:
 
 No schema migration is required for Phase 1, because metadata fields can hold this.
 
-### Raw reaction ingestion (implemented)
+### Reactions across exports
 
-Current Messenger ingestion stores reactions as follows:
+Import distinct archives oldest first. Exomem identifies each archive by checksum and keeps the original JSON page linked to the message version. A reaction observation records the emoji, source actor label and optional timestamp. Generic account labels leave the actor unknown. Reactions remain queryable on media-only messages. The record flag `has_reactions` reflects the effective collection of reactions.
 
-- Full per-message reaction payload is preserved in `RawItem.payloadJson` (for example `reactions: [{ reaction, actor, timestamp? }]`).
-- Canonical message records include a convenience flag `Record.metadata.has_reactions`.
-- Reactions are not currently materialized as separate normalized reaction entities/relations.
-- Reaction actors/emojis are not copied into `RecordVersion.bodyText`; reaction details should be read from raw payload.
+If you later add a thread from an older ZIP with `--thread-ids-file`, reimport each newer ZIP that covered that thread, oldest to newest. Use the same thread selections as the original imports. Backfilling writes the older observation, while the current reaction list still reflects the evidence available when the newer ZIP was last processed.
+
+When a later comparable list omits a reaction, Exomem retires it from the current result if the actor is identifiable and present and the target still has its contents. A missing list can also supply that evidence when the complete selection reports reaction lists elsewhere. An export that supplies no lists, a missing conversation or message, stripped content, and a missing actor preserve earlier evidence. Repeated loss of an author's message contents in a conversation also protects that author's reactions in that conversation. A blank replacement with a content-derived ID can refer back to a rich target when its thread, unique message time and available author agree. Ambiguous matches remain separate.
+
+Read the target with `get` and `include.reactions` to distinguish `observed` entries from `retained` entries. An earlier snapshot can still show a reaction that has since been retired. Message text and reply edges are independent of reactions. The documented Messenger JSON format supplies no native reply target.
 
 ## Deferred notes for later phases
 

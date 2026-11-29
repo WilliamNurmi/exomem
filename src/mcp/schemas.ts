@@ -216,6 +216,8 @@ export const getInputSchema = z.strictObject({
     .strictObject({
       metadata: z.boolean().optional().describe('Include record and record-version metadata.'),
       participants: z.boolean().optional().describe('Include author/participant details.'),
+      reactions: z.boolean().optional().describe('Include observed and historically retained reactions on this message.'),
+      reactionSnapshot: z.string().min(1).optional().describe('Read reaction evidence from a particular source snapshot.'),
       relationsSummary: z.boolean().optional().describe('Include relation count summaries by relation type.'),
       rawProvenance: z.boolean().optional().describe('Include raw ingestion provenance details.'),
       assets: z.boolean().optional().describe('Include linked media assets as exomem://asset URIs (read them as resources; ?variant=thumbnail for images). Thumbnails of the first images also arrive as image content.'),
@@ -326,6 +328,12 @@ export const listCollectionsInputSchema = z.strictObject({
 }).describe('Collection browsing input.');
 
 export const listRecordsInputSchema = z.strictObject({
+  reaction: z.strictObject({
+    emoji: z.string().min(1).optional(),
+    actorKey: z.string().min(1).optional(),
+    actor: z.string().min(1).optional(),
+    status: z.enum(['observed', 'retained']).optional(),
+  }).optional().describe('Match a reaction on the target message, including media-only messages. Actor is the source display label and actorKey is the source identifier.'),
   filter: filterSchema.optional().describe('Structured constraints for timeline/record browsing.'),
   sort: z
     .enum(['occurredAt_asc', 'occurredAt_desc', 'startAt_asc', 'startAt_desc'])

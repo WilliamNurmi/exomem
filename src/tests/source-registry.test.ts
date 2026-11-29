@@ -5,7 +5,9 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 
 import { getTargetParameterDefinitionMap } from '../config/parameter-registry';
+import { appleMessagesIngestor } from '../ingestion/apple-messages/ingester';
 import { facebookMessengerIngestor } from '../ingestion/facebook-messenger/ingester';
+import { locationIngestor } from '../ingestion/location/ingester';
 import { obsidianIngestor } from '../ingestion/obsidian/ingester';
 import { recordingsIngestor } from '../ingestion/recordings/ingester';
 import { roamIngestor } from '../ingestion/roam/ingester';
@@ -67,7 +69,7 @@ void test('importable sources map to package scripts, parameter targets and defa
 });
 
 void test('ingesters take their identity from the registry', () => {
-  [facebookMessengerIngestor, twitterIngestor, roamIngestor, obsidianIngestor, recordingsIngestor].forEach((ingestor) => {
+  [appleMessagesIngestor, facebookMessengerIngestor, twitterIngestor, roamIngestor, obsidianIngestor, recordingsIngestor, locationIngestor].forEach((ingestor) => {
     const definition = getSourceDefinition(ingestor.sourceKey);
 
     assert.equal(ingestor.sourceName, definition.displayName);

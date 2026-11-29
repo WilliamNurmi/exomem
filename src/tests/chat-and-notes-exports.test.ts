@@ -6,7 +6,8 @@ import test from 'node:test';
 
 import { DEMO_LOCAL_TIMEZONE, DEMO_OWNER_NAME, DEMO_PEOPLE, resolveDemoCorpusPaths, stageDemoAppleMessagesDatabase } from '../demo/corpus';
 import { loadChatExportConversationFiles, toMessengerConversation } from '../ingestion/chat-exports';
-import { appleDateToUnixMs, readAppleMessagesDatabase } from '../ingestion/chat-exports/apple-messages';
+import { appleDateToUnixMs } from '../ingestion/apple-messages/body';
+import { CHAT_SOURCE, readAppleHistory } from '../ingestion/apple-messages/read';
 import { loadTelegramConversations, parseTelegramExport } from '../ingestion/chat-exports/telegram';
 import { loadWhatsAppConversations, parseWhatsAppChatText } from '../ingestion/chat-exports/whatsapp';
 import { extractMessengerThreadExternalIdFromThreadPath } from '../ingestion/facebook-messenger/thread-identifiers';
@@ -105,19 +106,12 @@ void test('Telegram exports: account and single-chat shapes, entity text, servic
 void test('Apple Messages: chat.db rows, attributedBody text, handles and Apple dates', async () => {
   await withTemporaryDirectory(async (directory) => {
     const databasePath = await stageDemoAppleMessagesDatabase(PATHS, directory);
-    const conversations = readAppleMessagesDatabase(databasePath, DEMO_OWNER_NAME);
-    const [maya, rota] = conversations;
-
-    assert.deepEqual(conversations.map((conversation) => conversation.title), [
-      'maya.lindqvist@example.com',
-      'Balcony watering rota',
-    ]);
-    assert.ok(maya.messages.some((message) => message.senderName === DEMO_OWNER_NAME && message.text.startsWith('Finished Piranesi')));
-    assert.equal(new Date(maya.messages[0].timestampMs).toISOString(), '2026-06-12T07:55:10.000Z');
-    assert.equal(rota.participantNames.length, 3);
-    conversations.forEach((conversation) => {
-      conversation.participantNames.forEach((name) => { assert.ok(DEMO_HANDLES.has(name), name); });
-    });
+    const history = readAppleHistory({ path: databasePath, labels: new Map() });
+    assert.deepEqual(history.chats.map((chat) => chat.title).sort(), ['Balcony watering rota', 'maya.lindqvist@example.com']);
+    assert.ok(history.events.some((event) => event.sender === CHAT_SOURCE.owner && event.text.startsWith('Finished Piranesi')));
+    assert.ok(history.events.some((event) => event.at?.toISOString() === '2026-06-12T07:55:10.000Z'));
+    assert.ok(history.members.every((member) => DEMO_HANDLES.has(member.handle)));
+    assert.equal(new Set(history.events.map((event) => event.id)).size, 10);
   });
   assert.equal(appleDateToUnixMs(0n), Date.UTC(2001, 0, 1));
   assert.equal(appleDateToUnixMs(86_400n), Date.UTC(2001, 0, 2));

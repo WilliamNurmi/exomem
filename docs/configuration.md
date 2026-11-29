@@ -15,6 +15,24 @@ Infrastructure/workspace environment variables consumed by Prisma, setup scripts
 | `dataDir` | `` | `DATA_DIR` | `string` | `./data` | `` | Root data directory used by ingestion scripts. |  |
 | `stackEmbeddingsCpu` | `` | `EXOMEM_STACK_EMBEDDINGS_CPU` | `boolean` | `false` | `` | When true, compose-local stack commands also start the optional CPU embeddings service. |  |
 
+## Location history ingest
+
+Import timestamped GPS observations from Location Log JSON and GPX tracks.
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `inputPath` | `input-path` | `` | `string` | `$DATA_DIR/location` | `` | One export file or a directory containing JSON and GPX exports. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Record the import plan without persisting exports or observations. |  |
+
+## Google Maps Timeline ingest
+
+Import timestamped positions and route points from Google Maps location history.
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `inputPath` | `input-path` | `` | `string` | `$DATA_DIR/google-maps` | `` | One Timeline JSON file or a directory containing phone or extracted Takeout location history JSON. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Record the import plan without persisting exports or observations. |  |
+
 ## Messenger ingest
 
 Configuration parameters for src/scripts/ingest-facebook-messenger.ts
@@ -26,10 +44,11 @@ Configuration parameters for src/scripts/ingest-facebook-messenger.ts
 | `chatFormat` | `chat-format` | `` | `enum` | `facebook_messenger` | `facebook_messenger \| whatsapp \| telegram \| apple_messages` | Export format to read. The other formats use --source-dir as the export file or folder (default $DATA_DIR/<source folder>) and are stored under their own source. |  |
 | `chatLocalTimezone` | `chat-local-timezone` | `` | `string` | `local` | `` | Timezone of the wall-clock times in WhatsApp chat exports; local resolves from the runtime environment. |  |
 | `messengerMetadataArchivePath` | `metadata-archive-path` | `` | `string` | `` | `` | Explicit Messenger metadata zip archive path when multiple candidates exist in the source directory. |  |
+| `listMessengerThreads` | `list-threads` | `` | `boolean` | `false` | `` | List Messenger thread IDs, titles, counts and known participant matches from the archive as JSON. Runs without database writes or embeddings. |  |
+| `messengerThreadIdsFile` | `thread-ids-file` | `` | `string` | `` | `` | Import only the reviewed Messenger threads present in this archive. Supply a local JSON array of numeric thread IDs as strings. Includes any supported conversation folder. |  |
 | `threadLimit` | `thread-limit` | `` | `number` | `` | `` | Limit number of threads for iterative/dev runs. |  |
 | `threadPathPrefix` | `thread-path-prefix` | `` | `string` | `` | `` | Only process scoped threads whose thread_path starts with this prefix. |  |
 | `threadPathStartAt` | `thread-path-start-at` | `` | `string` | `` | `` | Only process scoped threads whose thread_path is lexicographically >= this value (useful for resuming). |  |
-| `maxMessagesPerThread` | `max-messages-per-thread` | `` | `number` | `` | `` | Limit number of messages processed per thread (oldest-first) for iterative/dev runs. |  |
 | `primaryUserName` | `primary-user-name` | `EXOMEM_PRIMARY_USER_NAME` | `string` | `$EXOMEM_PRIMARY_USER_NAME` | `` | Mark matching person as primary user. |  |
 | `batchSize` | `batch-size` | `` | `number` | `250` | `` | createMany/raw insertion batch size. |  |
 | `chunkRefreshMode` | `chunk-refresh-mode` | `` | `enum` | `changed` | `changed \| all` | Chunk sync scope for repeat runs: changed rebuilds and re-embeds only owners whose chunk set drifted; all forces a full chunk rebuild. | runs are incremental by default; use all after chunking/profile changes without version bumps |
@@ -42,6 +61,96 @@ Configuration parameters for src/scripts/ingest-facebook-messenger.ts
 | `embeddingBatchSize` | `embedding-batch-size` | `EMBEDDING_BATCH_SIZE` | `number` | `$EMBEDDING_BATCH_SIZE \| 4` | `` | Embedding batch size. |  |
 | `embeddingConcurrency` | `embedding-concurrency` | `` | `number` | `1` | `` | Embedding concurrency. |  |
 | `profile` | `profile` | `` | `boolean` | `false` | `` | Enable detailed timing breakdown logs for profiling. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Parse + transform only, no canonical/raw writes. |  |
+
+## Apple Voice Memos ingest
+
+Configuration parameters for src/scripts/ingest-apple-voice-memos.ts
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sourceDirectoryPath` | `source-dir` | `` | `string` | `$DATA_DIR/apple-voice-memos \| data/apple-voice-memos` | `` | Copied Voice Memos Recordings folder containing CloudRecordings.db and audio. |  |
+| `importLabel` | `import-label` | `` | `string` | `` | `` | Optional import batch label. |  |
+| `embeddingBackendType` | `embedding-backend-type` | `` | `enum` | `openai_compatible` | `openai_compatible \| deterministic` | Embedding backend type. | test-only; deterministic backend is test-only and not intended for semantic retrieval quality |
+| `embeddingModelName` | `embedding-model-name` | `EMBEDDING_MODEL_NAME` | `string` | `$EMBEDDING_MODEL_NAME \| microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)` | `` | Embedding model name metadata. |  |
+| `embeddingDimensions` | `embedding-dimensions` | `EMBEDDING_DIMENSIONS` | `number` | `$EMBEDDING_DIMENSIONS \| inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384` | `` | Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly. |  |
+| `embeddingEndpoint` | `embedding-endpoint` | `EXTERNAL_EMBEDDINGS_ENDPOINT, EXOMEM_EMBEDDINGS_ENDPOINT` | `string` | `$EXTERNAL_EMBEDDINGS_ENDPOINT \| $EXOMEM_EMBEDDINGS_ENDPOINT \| http://127.0.0.1:8000/v1/embeddings` | `` | OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM). |  |
+| `openAiApiKey` | `openai-api-key` | `OPENAI_API_KEY` | `string` | `$OPENAI_API_KEY` | `` | API key for openai_compatible backend. | secret |
+| `openAiOrgId` | `openai-org-id` | `OPENAI_ORG_ID` | `string` | `$OPENAI_ORG_ID` | `` | Optional organization header for openai_compatible backend. |  |
+| `embeddingBatchSize` | `embedding-batch-size` | `EMBEDDING_BATCH_SIZE` | `number` | `$EMBEDDING_BATCH_SIZE \| 4` | `` | Embedding batch size. |  |
+| `embeddingConcurrency` | `embedding-concurrency` | `` | `number` | `1` | `` | Embedding concurrency. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Record the import plan without persisting exports or observations. |  |
+
+## Instagram ingest
+
+Configuration parameters for src/scripts/ingest-instagram.ts
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sourceDirectoryPath` | `source-dir` | `` | `string` | `$DATA_DIR/instagram \| data/instagram` | `` | Directory containing the ZIP parts of one Instagram JSON messages export. |  |
+| `importLabel` | `import-label` | `` | `string` | `` | `` | Optional import batch label. |  |
+| `embeddingBackendType` | `embedding-backend-type` | `` | `enum` | `openai_compatible` | `openai_compatible \| deterministic` | Embedding backend type. | test-only; deterministic backend is test-only and not intended for semantic retrieval quality |
+| `embeddingModelName` | `embedding-model-name` | `EMBEDDING_MODEL_NAME` | `string` | `$EMBEDDING_MODEL_NAME \| microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)` | `` | Embedding model name metadata. |  |
+| `embeddingDimensions` | `embedding-dimensions` | `EMBEDDING_DIMENSIONS` | `number` | `$EMBEDDING_DIMENSIONS \| inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384` | `` | Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly. |  |
+| `embeddingEndpoint` | `embedding-endpoint` | `EXTERNAL_EMBEDDINGS_ENDPOINT, EXOMEM_EMBEDDINGS_ENDPOINT` | `string` | `$EXTERNAL_EMBEDDINGS_ENDPOINT \| $EXOMEM_EMBEDDINGS_ENDPOINT \| http://127.0.0.1:8000/v1/embeddings` | `` | OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM). |  |
+| `openAiApiKey` | `openai-api-key` | `OPENAI_API_KEY` | `string` | `$OPENAI_API_KEY` | `` | API key for openai_compatible backend. | secret |
+| `openAiOrgId` | `openai-org-id` | `OPENAI_ORG_ID` | `string` | `$OPENAI_ORG_ID` | `` | Optional organization header for openai_compatible backend. |  |
+| `embeddingBatchSize` | `embedding-batch-size` | `EMBEDDING_BATCH_SIZE` | `number` | `$EMBEDDING_BATCH_SIZE \| 4` | `` | Embedding batch size. |  |
+| `embeddingConcurrency` | `embedding-concurrency` | `` | `number` | `1` | `` | Embedding concurrency. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Record the import plan without persisting exports or observations. |  |
+
+## Spotify ingest
+
+Configuration parameters for src/scripts/ingest-spotify.ts
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sourceDirectoryPath` | `source-dir` | `` | `string` | `$DATA_DIR/spotify \| data/spotify` | `` | Directory containing official Spotify history ZIPs or extracted JSON files. |  |
+| `importLabel` | `import-label` | `` | `string` | `` | `` | Optional import batch label. |  |
+| `embeddingBackendType` | `embedding-backend-type` | `` | `enum` | `openai_compatible` | `openai_compatible \| deterministic` | Embedding backend type. | test-only; deterministic backend is test-only and not intended for semantic retrieval quality |
+| `embeddingModelName` | `embedding-model-name` | `EMBEDDING_MODEL_NAME` | `string` | `$EMBEDDING_MODEL_NAME \| microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)` | `` | Embedding model name metadata. |  |
+| `embeddingDimensions` | `embedding-dimensions` | `EMBEDDING_DIMENSIONS` | `number` | `$EMBEDDING_DIMENSIONS \| inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384` | `` | Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly. |  |
+| `embeddingEndpoint` | `embedding-endpoint` | `EXTERNAL_EMBEDDINGS_ENDPOINT, EXOMEM_EMBEDDINGS_ENDPOINT` | `string` | `$EXTERNAL_EMBEDDINGS_ENDPOINT \| $EXOMEM_EMBEDDINGS_ENDPOINT \| http://127.0.0.1:8000/v1/embeddings` | `` | OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM). |  |
+| `openAiApiKey` | `openai-api-key` | `OPENAI_API_KEY` | `string` | `$OPENAI_API_KEY` | `` | API key for openai_compatible backend. | secret |
+| `openAiOrgId` | `openai-org-id` | `OPENAI_ORG_ID` | `string` | `$OPENAI_ORG_ID` | `` | Optional organization header for openai_compatible backend. |  |
+| `embeddingBatchSize` | `embedding-batch-size` | `EMBEDDING_BATCH_SIZE` | `number` | `$EMBEDDING_BATCH_SIZE \| 4` | `` | Embedding batch size. |  |
+| `embeddingConcurrency` | `embedding-concurrency` | `` | `number` | `1` | `` | Embedding concurrency. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Parse + transform only, no canonical/raw writes. |  |
+
+## Apple Music ingest
+
+Configuration parameters for src/scripts/ingest-apple-music.ts
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sourceDirectoryPath` | `source-dir` | `` | `string` | `$DATA_DIR/apple-music \| data/apple-music` | `` | Apple Media Services ZIP packages, extracted listening history files, or local Music snapshots. |  |
+| `importLabel` | `import-label` | `` | `string` | `` | `` | Optional import batch label. |  |
+| `embeddingBackendType` | `embedding-backend-type` | `` | `enum` | `openai_compatible` | `openai_compatible \| deterministic` | Embedding backend type. | test-only; deterministic backend is test-only and not intended for semantic retrieval quality |
+| `embeddingModelName` | `embedding-model-name` | `EMBEDDING_MODEL_NAME` | `string` | `$EMBEDDING_MODEL_NAME \| microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)` | `` | Embedding model name metadata. |  |
+| `embeddingDimensions` | `embedding-dimensions` | `EMBEDDING_DIMENSIONS` | `number` | `$EMBEDDING_DIMENSIONS \| inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384` | `` | Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly. |  |
+| `embeddingEndpoint` | `embedding-endpoint` | `EXTERNAL_EMBEDDINGS_ENDPOINT, EXOMEM_EMBEDDINGS_ENDPOINT` | `string` | `$EXTERNAL_EMBEDDINGS_ENDPOINT \| $EXOMEM_EMBEDDINGS_ENDPOINT \| http://127.0.0.1:8000/v1/embeddings` | `` | OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM). |  |
+| `openAiApiKey` | `openai-api-key` | `OPENAI_API_KEY` | `string` | `$OPENAI_API_KEY` | `` | API key for openai_compatible backend. | secret |
+| `openAiOrgId` | `openai-org-id` | `OPENAI_ORG_ID` | `string` | `$OPENAI_ORG_ID` | `` | Optional organization header for openai_compatible backend. |  |
+| `embeddingBatchSize` | `embedding-batch-size` | `EMBEDDING_BATCH_SIZE` | `number` | `$EMBEDDING_BATCH_SIZE \| 4` | `` | Embedding batch size. |  |
+| `embeddingConcurrency` | `embedding-concurrency` | `` | `number` | `1` | `` | Embedding concurrency. |  |
+| `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Parse + transform only, no canonical/raw writes. |  |
+
+## Last.fm ingest
+
+Configuration parameters for src/scripts/ingest-lastfm.ts
+
+| Key | CLI Flag | Environment Variables | Type | Default | Options | Description | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `sourceDirectoryPath` | `source-dir` | `` | `string` | `$DATA_DIR/lastfm \| data/lastfm` | `` | Last.fm Stats JSON or CSV listening history exports. |  |
+| `importLabel` | `import-label` | `` | `string` | `` | `` | Optional import batch label. |  |
+| `embeddingBackendType` | `embedding-backend-type` | `` | `enum` | `openai_compatible` | `openai_compatible \| deterministic` | Embedding backend type. | test-only; deterministic backend is test-only and not intended for semantic retrieval quality |
+| `embeddingModelName` | `embedding-model-name` | `EMBEDDING_MODEL_NAME` | `string` | `$EMBEDDING_MODEL_NAME \| microsoft/harrier-oss-v1-0.6b (openai_compatible); deterministic_hash_v1 (deterministic)` | `` | Embedding model name metadata. |  |
+| `embeddingDimensions` | `embedding-dimensions` | `EMBEDDING_DIMENSIONS` | `number` | `$EMBEDDING_DIMENSIONS \| inferred: microsoft/harrier-oss-v1-0.6b=1024, Qwen/Qwen3-Embedding-0.6B=1024, Qwen/Qwen3-Embedding-4B=2560, Qwen/Qwen3-Embedding-8B=4096, sentence-transformers/all-MiniLM-L6-v2=384, deterministic_hash_v1=384` | `` | Embedding dimensions override. If unset, dimensions are inferred from known model names and backend type; unknown models must set this explicitly. |  |
+| `embeddingEndpoint` | `embedding-endpoint` | `EXTERNAL_EMBEDDINGS_ENDPOINT, EXOMEM_EMBEDDINGS_ENDPOINT` | `string` | `$EXTERNAL_EMBEDDINGS_ENDPOINT \| $EXOMEM_EMBEDDINGS_ENDPOINT \| http://127.0.0.1:8000/v1/embeddings` | `` | OpenAI-compatible embeddings endpoint (EXTERNAL takes precedence over EXOMEM). |  |
+| `openAiApiKey` | `openai-api-key` | `OPENAI_API_KEY` | `string` | `$OPENAI_API_KEY` | `` | API key for openai_compatible backend. | secret |
+| `openAiOrgId` | `openai-org-id` | `OPENAI_ORG_ID` | `string` | `$OPENAI_ORG_ID` | `` | Optional organization header for openai_compatible backend. |  |
+| `embeddingBatchSize` | `embedding-batch-size` | `EMBEDDING_BATCH_SIZE` | `number` | `$EMBEDDING_BATCH_SIZE \| 4` | `` | Embedding batch size. |  |
+| `embeddingConcurrency` | `embedding-concurrency` | `` | `number` | `1` | `` | Embedding concurrency. |  |
 | `dryRun` | `dry-run` | `` | `boolean` | `false` | `` | Parse + transform only, no canonical/raw writes. |  |
 
 ## Twitter ingest

@@ -206,7 +206,9 @@ export const createExposureScopedQueryServices = (
             },
       ),
     get: async (request) => {
-      const response = await services.get(request);
+      const response = await services.get(
+        scopedExclude ? { ...request, exclude: scopedExclude } : request,
+      );
 
       if (isRecordExcluded(scopedExclude, response.record)) {
         throw new RecordNotVisibleError();

@@ -1,3 +1,4 @@
+import { visibleReactionFilter } from './chat-reactions';
 import { ContentModality, PrismaClient } from '@prisma/client';
 
 import { decodeOffsetCursor, encodeOffsetCursor } from './cursor';
@@ -62,12 +63,25 @@ export const createListRecordsService = (input: {
       'r.current_version_id = rv.id',
       ...compiledFilter.whereConditions,
     ];
+    const reactionFilter = request.reaction
+      ? addParam(
+          { params: compiledFilter.params, where: baseWhere },
+          JSON.stringify([request.reaction])
+        )
+      : undefined;
+    const excludedCollections = request.filter?.exclude?.collectionIds;
+    const protectedEvents = reactionFilter && excludedCollections?.length
+      ? addParam(reactionFilter.state, excludedCollections)
+      : undefined;
+    if (reactionFilter) {
+      baseWhere.push(visibleReactionFilter(reactionFilter.placeholder, protectedEvents?.placeholder));
+    }
     const withLimit = addParam(
       {
-        params: compiledFilter.params,
+        params: protectedEvents?.state.params ?? reactionFilter?.state.params ?? compiledFilter.params,
         where: baseWhere,
       },
-      limit + 1,
+      limit + 1
     );
     const withOffset = addParam(withLimit.state, offset);
 

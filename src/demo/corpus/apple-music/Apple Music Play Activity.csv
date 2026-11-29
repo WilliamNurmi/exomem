@@ -1,0 +1,2 @@
+Event ID,Event Type,Event Start Timestamp,Event End Timestamp,Play Duration Milliseconds,Song Name,Artist Name,Album Name,End Reason Type
+10000000000101,PLAY_END,2020-01-01T12:00:00Z,2020-01-01T12:03:00Z,180000,Paper Moons,Robin Halden,Winter Garden,NATURAL_END_OF_TRACK

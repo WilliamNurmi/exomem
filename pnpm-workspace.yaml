@@ -1,3 +1,12 @@
 packages:
   - .
 minimumReleaseAge: 10080
+# pnpm 10 skips dependency install scripts unless listed here; Prisma's fetch the
+# engines (from ~/.cache/prisma when present) and generate the client.
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - prisma
+# The generated client lands outside @prisma/client's package dir, so a cached
+# build (side-effects cache) would skip generating it on a fresh install.
+sideEffectsCache: false
