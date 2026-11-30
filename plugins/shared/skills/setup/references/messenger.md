@@ -1,14 +1,21 @@
 # Select Messenger conversations
 
 For Messenger, separate export dates from ZIP parts that belong to the same
-download. Process exports oldest first so a later export can preserve earlier
+download. Start each ZIP from the provider dialog. Confirm the transfer's byte count is
+increasing before clicking the next part. Check browser Downloads and disk after an event
+timeout. Compare checksums to identify duplicate retries and test every completed ZIP.
+
+Process exports oldest first so a later export can preserve earlier
 messages and names. Check the installed importer's `--help` for
 `--list-threads` and `--thread-ids-file`. With those options available, run
 `pnpm --silent ingest:messenger --list-threads --metadata-archive-path=<zip>`
 for each metadata archive. This local preview shows conversation metadata.
 
-When a folder mixes personal chats and unsolicited groups, or titles are
-generic, offer a thread-level review. Show the title, folder, message count,
+For a whole export, select all inventoried thread IDs across supported folders. Include
+archived chats and message requests. Apply any requested exclusions, such as Meta's
+`filtered_threads` folder for a spam exclusion. The CLI default covers fewer folders.
+Use the resulting ID list directly. Offer a thread-level review only when the user asks
+to curate conversations or their instructions leave the scope ambiguous. Show the title, folder, message count,
 participant count, known participant matches, and a short reason to include,
 skip, or ask. Check for two-way conversation and overlap with accepted direct
 chats. A familiar name in a large group is weak evidence. A deleted-account

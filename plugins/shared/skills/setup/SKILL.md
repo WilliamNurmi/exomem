@@ -35,19 +35,20 @@ Choose the next step based on where the user's session is running.
 When you can work on the archive host, start discovery immediately. Include a compact Markdown
 checklist in the first reply reporting what you found and carry it through every subsequent setup answer,
 including questions, waits, handoffs, resumed runs and the final report. Use stable labels and
-update the checkboxes and details in place. Keep only the stages in scope for the user's request.
+update the status symbols and details in place.
 
-- [ ] Check the host and system requirements
-- [ ] Identify missing dependencies and confirm any major system changes
-- [ ] Select data sources
-- [ ] Request and collect exports and backups
-- [ ] Install Exomem and verify the database and embeddings
-- [ ] Import and verify the selected sources
-- [ ] Connect and verify the requested assistant
+- ⏳ Confirm the host and check system requirements
+- ⏳ Identify missing dependencies and confirm any major system changes
+- ⏳ Select data sources
+- ⏳ Request exports and backups
+- ⏳ Install Exomem and verify the database and embeddings
+- ⏳ Import selected sources
+- ⏳ Connect the requested assistant
 
-Mark a stage `[x]` when its stated outcome is confirmed. Add a few words beside an open stage
+Mark a stage ✅ when its stated outcome is verified. Add a few words beside an open stage
 to show what is happening, the next check or the specific action needed from the user. Stages
-can overlap. Keep collection open while any requested files are still due.
+can overlap. Mark the request stage complete once providers accept the requests, device
+collections have started, and any export-only files are staged.
 
 While selection is open, nest one short, comma-separated list per source type under **Select data
 sources**. Use the selected revision's `docs/sources.md` to cover all available choices within
@@ -55,18 +56,17 @@ scope (e.g. messages, notes, recordings, listening history and location). Mark i
 this host, sources that need an external tool and export-only choices.
 
 Once the user chooses, remove the selection lists. Show each selected source exactly once, with
-a short status under its current stage.
+a short status under its current stage (request or import).
 
-- **Request and collect exports and backups.** List sources that need new files, with statuses
-  such as “needs sign-in,” “awaiting platform export,” or “downloading part 2 of 3.” As soon as
-  all required parts for a source are staged on the archive host, move its line to the import
-  stage. For an export-only source, keep its final status here as “staged for future import.”
-- **Import and verify the selected sources.** Put importable sources here from the start when
-  existing local files cover the user's request. Update each line as it progresses, for example
-  “ready to import,” “needs transcription,” or “imported and verified.”
+- **Request and collect exports and backups.** Keep a source here until the provider accepts the request or the device collection starts.
+- **Import and verify the selected sources.** Move an importable source here after acceptance, even while email confirmation or delivery is pending. Local files start here.
+  Use one status per line, such as “needs confirmation email,” “awaiting export,” “downloading
+  part 2 of 3,” “transcribing,” “activating records,” or “✅ verified.”
 
 If a source is blocked or the user defers it, record that on its existing line. On resume,
 reconcile each line with the local setup note, the files on the host and the provider's status.
+Run the service checks in [Host setup](references/host.md#verify-embeddings-before-bulk-import)
+before resuming imports or promising assistant access.
 
 ## Discover the host and sources
 
@@ -78,16 +78,17 @@ reconcile each line with the local setup note, the files on the host and the pro
   access, include the folder picker or permission the owner needs in the handoff. Resolve their
   Documents, Downloads and Desktop folders. Inspect likely subfolders such as Sound Recordings
   and Quick Share, folders the user named, and clearly labelled export, vault or Exomem staging
-  folders in the user profile or workspace. Check names, extensions and structure a few levels deep. Offer
-  plausible matches as candidates. Raw voice recordings can be discovered before transcription.
+  folders directly under the owner's home as well as in the workspace. Inspect these folders a few
+  levels deep for snapshots and directories of Markdown notes. A staged vault can lack both an
+  Obsidian app registration and a `.obsidian` directory. Only iff unclear, offer plausible matches by folder and
+  count. Repeat discovery in the owner's context if access changes. Offer loose recordings as
+  candidates.
 - **Host and checkout.** Check the OS, available disk, RAM, GPU and installed prerequisites.
   Follow [Host setup](references/host.md) to locate an existing installation and choose a suitable
   runtime. A missing runtime is an installation task. Continue source discovery and prepare the
   recommended install alongside it. When an existing checkout's dependencies are ready,
   `pnpm --silent sources:status --json` reports staged exports and imported counts.
-  A null count means the database could not be contacted. Check which browser,
-  email and background-wait tools are available. The signed-in browser or inbox can be on
-  another device.
+  A null count means the database could not be contacted. Check browser control, background waits, access to user's email inbox/inboxes configured with each platform account. Consider both your connectors, machine mail apps, and browser webmail for email access.
 - **Likely sources.** Use the conversation, available assistant memory and relevant connected
   sources to find prior choices or platforms the user has mentioned. Keep lookups focused on open
   choices and honor stated exclusions. If Exomem is serving its synthetic demo, use the user's
@@ -121,15 +122,24 @@ agreed, continue directly.
 Start the slow exports first. Follow each selected source’s playbook (`pnpm sources:guide <key>`
 after installation). Reuse complete exports unless the user wants a refresh. Open the official
 export pages together in the user's visible browser. Check for pending requests, submit the rest
-with the chosen profile, date range and importable format, and verify acceptance. Group the tabs
-that need login, MFA or account selection into one handoff, then resume them.
-Never ask for, type or store passwords.
+with the chosen profile, date range and importable format, and verify acceptance. Collect the tabs
+with steps that you are not allowed do on your own (eg. some agents are not allowed to do like logins), one handoff to minimize user disruptions.
+
+Whenever you have grouped all blocking user actions available at the time, use your
+question tool, if available, eg. `request_user_input_async` in Codex, for making the request
+clear to the user. Name the window, action and completion choice. If connecting mail or browser control would let you do it and simplify the remainign flow for the user, offer that option too. Keep the turn active for the reply while doing independent work, and if the user has not replied by the time you run
+out of otherwork such that you must end your turn, repeat the question(s)/requests as the last paragraph in your reply to make it clear for the user.
+
+With email access, find the confirmation for this provider, account and request,
+verify the destination, follow the routine export confirmation and check the provider status.
+
 If browser control is unavailable, give the direct links and remaining clicks. A signed-in browser
 can check delivery when email access is unavailable.
 
 For a device export, use the computer or phone holding the data. Batch physical steps such as
 connecting and trusting an iPhone with the other handoffs, then run the exporter on the backup
-computer.
+computer. Check a completed iPhone backup for each selected phone source. Follow the matching source guides for WhatsApp, Apple Messages and Location Log etc.
+While waiting on any step(s), proactively advance the next actionable source. For a missing vault, offer a folder picker or guide the owner to the vault location on their other device.
 
 Download ready exports promptly. Preserve the originals, collect all parts of each export and use
 the playbook's placement and extraction instructions. If the browser and archive host differ,
@@ -148,24 +158,28 @@ requested revision into the default location. Ask about a location only if disco
 real choice between existing archives. Follow [Host setup](references/host.md) and import ready
 sources using their installed `ingestCommand`, requirements and format notes. Read
 [Messenger selection](references/messenger.md) when handling multiple Messenger archives or reviewing which
-conversations to include. Keep export-only inputs staged. Personal recordings require an external
-transcriber that produces the documented handoff artifacts.
+conversations to include. Keep export-only inputs staged. For recordings, reuse existing v2
+transcripts first. For selected loose audio, use an available local transcriber and follow the
+recording guide to convert its timed segments with `pnpm prepare:recording`. Verify one
+clip before processing the rest. For Telegram, wait for the full Desktop JSON and media directory
+to finish copying before the dry run.
 
-Check each import's exit status and source count. Verify a source-filtered search for text, or list
-and open a record for structured history such as locations or plays. An empty result needs an
-explanation. Diagnose failures on the affected machine using the importer output, source guide
+Wait for persistence and activation after embeddings reach 100%. Check the import's exit status
+and source count. Verify a source-filtered search for text or list and open a record for structured
+history such as locations or plays. Verify a live read through the requested assistant once paired.
+Report missing media or partial device coverage. Investigate empty results before marking a source verified. Diagnose failures on the affected machine using the importer output, source guide
 and `pnpm project:doctor` as appropriate. Apply the in-scope fix and verify the retry. Keep other
 sources moving while a fix needs credentials, physical access or a consequential user decision.
 Bring those remaining actions to the user together.
 
 While requests are outstanding, use the assistant's native background wait or scheduled wake when
-available. Set the next check roughly one to two hours out, or use the provider's stated
-availability time. On wake, check only the selected providers' export pages or matching notification
+available. Check one hour after the request, then twice at two-hour intervals, then eight times every six
+hours, and then on daily intervals. Prefer a provider's explicit availability time. Save the next due time per provider and combine due checks in a single wake. On wake, check only the selected providers' export pages or matching notification
 emails since the request. Distinguish confirmation mail from a ready download, import arrivals,
 update the note, and wait again for the rest. If a request fails, expires or exceeds the provider’s
 estimated window, inspect its status and resolve the next action before scheduling another check.
-End monitoring when every selected source is verified, retained as export-only, deferred by the
-user, or blocked on a named action. Report those outcomes and the next check time for any pending
+Cancel provider timers once all deliveries are accounted for. End monitoring when each source
+is verified, retained as export-only, deferred by the user, or blocked on a named action. Report those outcomes and the next check time for any pending
 handoff. If the session cannot wake itself, save the pending work and give one resume instruction.
 
 ## Connect the requested assistant
@@ -178,7 +192,7 @@ host, inspect the existing MCP configuration and use stdio.
 - Codex: `codex mcp add exomem -- pnpm --dir <absolute-checkout> mcp:stdio`
 - Claude Code: `claude mcp add exomem -- pnpm --dir <absolute-checkout> mcp:stdio`
 
-If the requested exomem.io connection still needs pairing, run `pnpm link:pair`. Give the user
-the approval link and code, and explain how to confirm the pairing. Start the link with `pnpm link:start`, or
+If the requested exomem.io connection still needs pairing, run `pnpm link:pair`. Open the link
+in the owner's browser when available, verify the device page and proceed to link. Otherwise give the user the link and code. Start the link with `pnpm link:start` or
 install a persistent service when requested. Verify `pnpm link:status` and a read from the intended
 assistant. See the checkout's `docs/link.md` for service setup and exposure.

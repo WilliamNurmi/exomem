@@ -24,6 +24,12 @@ Stage distinct backups in time order. In `ZWAMESSAGEINFO.ZRECEIPTINFO`, recogniz
 
 A same-chat parent row or unambiguous quoted stanza in media metadata supplies a direct reply. Other native parent associations keep their separate relation type. Exomem remembers unresolved stanza references across imports and links them when the target arrives. An explicit deleted-message placeholder with a stable native ID retains a previously captured body and author.
 
+A completed iPhone backup can report a stale size for a SQLite database. The exporter checks
+the physical pages, the SQLite integrity result with available sidecars, and any manifest
+digest supplied for the mismatch. An accepted discrepancy keeps the manifest size, observed
+size and SHA-256 in the snapshot receipt. A damaged database or mismatched media file stops
+publication of that snapshot.
+
 ## Individual text exports
 
 - One `.txt` file per chat, found recursively under the export path (default `data/whatsapp/`).

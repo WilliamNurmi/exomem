@@ -67,7 +67,7 @@ export interface PersistRecordingsConfig {
   readonly handoffDir: string;
   readonly audioRootDir: string;
   readonly localTimezone: string;
-  readonly authorPersonId: string;
+  readonly authorPersonId?: string;
   readonly normalizationVersion: string;
   readonly chunkingVersion: string;
   readonly chunkLayers: readonly ChunkLayerConfig[];
@@ -118,9 +118,8 @@ export const persistRecordingsLibrary = async (
         collectionKey: RECORDINGS_LIBRARY_COLLECTION_KEY,
         collectionTypeKey: RECORDINGS_LIBRARY_COLLECTION_TYPE_KEY,
         externalId: RECORDINGS_LIBRARY_COLLECTION_EXTERNAL_ID,
-        title: 'Just Press Record library',
+        title: 'Personal recordings',
         metadata: {
-          app: 'Just Press Record',
           audio_root_dir: config.audioRootDir,
           handoff_dir: config.handoffDir,
         },

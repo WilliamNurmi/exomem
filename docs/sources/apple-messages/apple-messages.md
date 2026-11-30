@@ -15,6 +15,16 @@ The exporter uses SQLite's online backup API, including committed changes in the
 
 Use `--source-dir` to select a particular archived snapshot directory, a copied `chat.db`, or a directory containing one copied database. For each manual copy, use a fresh directory and keep its SQLite sidecars and the original relative `Attachments/` tree together. Retain that directory after import. Earlier records link to the files at those paths, so replacing a copy in place breaks their provenance. A standalone database supplies handles for names. The exporter accepts `--library` for an alternative library and `--output` for an alternative snapshot store. Alternative libraries use their own handles without looking up contacts on the host.
 
+## Completed iPhone backups
+
+On the computer holding a completed Finder or Apple Devices backup, run
+`pnpm export:iphone apple-messages "/path/to/backup"`. For an encrypted backup enter the
+password in the local terminal prompt. Use the printed `--source-dir` path to import that
+snapshot. The exporter keeps the original SMS database, its sidecars, available attachment
+files and a checksum inventory. The separate `chat.db` contains the committed SQLite view
+including the WAL. Keep the snapshot directory in place. Cloud-only attachments and messages
+outside the device backup can require a synced Mac library.
+
 ## SQLite format
 
 A chat row might have GUID `iMessage;-;maya.lindqvist@example.com`. A message with GUID `10000000-0000-0000-0000-000000000101` joins that chat through `chat_message_join(chat_id, message_id)`. An incoming tapback with `associated_message_type = 2001` and `associated_message_guid = p:0/10000000-0000-0000-0000-000000000101` likes its first part. The actor comes from `handle_id` or the outgoing flag. `message_attachment_join(message_id, attachment_id)` links the message to an attachment with a filename such as `~/Library/Messages/Attachments/aa/bb/map.png`.
@@ -28,7 +38,7 @@ A chat row might have GUID `iMessage;-;maya.lindqvist@example.com`. A message wi
 - Edits keep their native GUID. Archived snapshots carry decoded revision text when available. The raw database retains native rich content, edit summaries, and unrecognized events. Re-importing corrected or edited content versions the existing record.
 - Monthly chat transcripts provide searchable windows with references to individual messages. Previous snapshots, message versions, and previously observed history remain available after a partial export.
 
-The older text importer used Messenger-style identifiers. Existing records from it remain readable as their original record types. Native imports use Apple GUIDs and can overlap those older records. iPhone backup extraction and fetching cloud-only originals are outside the macOS snapshot workflow.
+The older text importer used Messenger-style identifiers. Existing records from it remain readable as their original record types. Native imports use Apple GUIDs and can overlap those older records. The iPhone workflow above reads the history present in its device backup.
 
 ### Tapback history
 

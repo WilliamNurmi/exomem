@@ -2,6 +2,16 @@
 
 Export a time range from Location Log as JSON or GPX. Place the original files in `$DATA_DIR/location/` and run `pnpm ingest:location`. Use `--input-path=path/to/export.gpx` for a single file, or pass a directory to import its immediate JSON and GPX files together. Use `--dry-run` to inspect the planned changes.
 
+## Completed iPhone backups
+
+If the local phone backup includes the Location Log app database, run
+`pnpm export:iphone location "/path/to/backup"` on that computer. Enter any backup password
+in the local terminal prompt. The exporter retains the original SQLite files and a checksum
+inventory, validates the database with its sidecars, and writes a JSON export. It truncates
+Apple epoch timestamps to milliseconds and checks each against the stored local calendar and
+UTC offset. Use the printed `pnpm ingest:location --input-path=...` command. The app's JSON
+or GPX export is also suitable when the database is absent.
+
 ## Location Log JSON
 
 Each object in the top-level array supplies a latitude, longitude and timestamp with an explicit offset. The importer converts `dateAndTimeUTC` to a UTC instant. The original export retains any separate local date, clock and timezone fields.

@@ -229,8 +229,8 @@ export const persistSourceSync = async (
     activeVersionByIdentityKey,
   });
 
-  log('Activating record versions...');
-  await activateRecordCurrentVersions(config.prisma, pendingCurrentVersionUpdates);
+  log(`Activating ${pendingCurrentVersionUpdates.length} record versions...`);
+  await activateRecordCurrentVersions(config.prisma, pendingCurrentVersionUpdates, log);
   await deleteManagedChunksForVersionIds(config, versionCreation.supersededVersionIds);
 
   const staleRecordCount =
@@ -1337,20 +1337,20 @@ const activateRecordCurrentVersions = async (
   updates: readonly {
     readonly recordId: string;
     readonly versionId: string;
-  }[]
-): Promise<void> =>
-  updates.reduce<Promise<void>>(async (promise, update) => {
-    await promise;
-
+  }[],
+  report: (message: string) => void
+): Promise<void> => {
+  for (const [index, update] of updates.entries()) {
     await prisma.record.update({
-      where: {
-        id: update.recordId,
-      },
-      data: {
-        currentVersionId: update.versionId,
-      },
+      where: { id: update.recordId },
+      data: { currentVersionId: update.versionId },
     });
-  }, Promise.resolve());
+    const completed = index + 1;
+    if (completed % 1000 === 0 || completed === updates.length) {
+      report(`Activated ${completed}/${updates.length} record versions.`);
+    }
+  }
+};
 
 const deleteManagedChunksForVersionIds = async (
   config: SourceSyncConfig,

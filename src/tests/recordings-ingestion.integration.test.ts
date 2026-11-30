@@ -34,7 +34,6 @@ void test('Recordings ingestion converges across initial import, no-op, artifact
 
   try {
     await cp(resolve(process.cwd(), FIXTURES_DIR), handoffDir, { recursive: true });
-    const primaryPersonId = await seedPrimaryUser(prisma, 'Test Primary');
     await seedObsidianDailyNoteRawItem(prisma, {
       sourcePath: '2026-05-02.md',
       textPayload:
@@ -43,9 +42,19 @@ void test('Recordings ingestion converges across initial import, no-op, artifact
 
     const config = buildIngestionConfig(handoffDir);
 
+    const preview = await runIngestion(prisma, recordingsIngestor, config, {
+      inputPath: handoffDir,
+      dryRun: true,
+    });
+    assert.equal(preview.metrics.artifactCount, 3);
+    assert.equal(await prisma.person.count(), 0);
+
     // Phase A: initial import on an empty source.
     const initialMetrics = await runRecordingsIngestion(prisma, config);
 
+    const { id: primaryPersonId } = await prisma.person.findFirstOrThrow({
+      where: { isPrimaryUser: true, deletedAt: null },
+    });
     assert.equal(readNumber(initialMetrics, 'artifactCount'), 3);
     assert.equal(readNumber(initialMetrics, 'invalidArtifactCount'), 0);
     assert.equal(readSyncPlanNumber(initialMetrics, 'createdRecordCount'), 3);

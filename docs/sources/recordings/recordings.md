@@ -8,6 +8,35 @@ transcriber"), and handed to Exomem as versioned transcript artifacts.
 Exomem does not transcribe audio itself. Any pipeline that writes artifacts in the
 format below can feed this source.
 
+## Loose recorder files
+
+Offer ordinary recorder files alongside existing transcripts. Reuse matching v2 artifacts first.
+For raw clips, use a local transcription tool that can supply timed segments and write the v2
+handoff below. Include any decoder and model downloads in the setup plan. If the existing
+transcriber is unavailable, a local FFmpeg decoder and a local speech recognizer such as
+faster-whisper can supply audio and segments for an adapter. Keep unknown speakers unattributed.
+
+For a local recognizer that emits timed JSON, use the adapter. For example, its input can be
+`{"language":"en","segments":[{"start":0.0,"end":2.5,"text":"Meet at noon."}]}`.
+Supply the actual engine and model names used for this transcript.
+
+```sh
+pnpm prepare:recording "/path/to/recording.m4a" "/path/to/segments.json" faster-whisper small
+pnpm ingest:recordings --dry-run
+pnpm ingest:recordings
+```
+
+The adapter needs Python and ffprobe. It preserves the original bytes under
+`$DATA_DIR/recordings/originals` and writes the transcript under the configured handoff
+directory with the stable key `loose/<audio SHA-256>`. Identical bytes share a recording,
+including renamed downloads. The artifact retains the original name and container timestamp
+or a labelled file-time fallback. Repeat with a revised transcript to version the same
+recording. Verify a source-filtered search for one clip before transcribing the rest.
+
+The first live import of valid personal recordings initializes an unnamed archive owner when
+needed. A dry run leaves people untouched. An explicit `--author-person-id` selects an existing
+person. The owner of a memo and the speakers identified in its transcript are separate fields.
+
 ## Audio store
 
 ```
@@ -67,7 +96,7 @@ Changelog:
 {
   "schemaVersion": 2,
   "recording": {
-    // Stable join key: "<dateFolder>/<basename stem>". Must equal the artifact's
+    // Stable join key for recorder libraries or "loose/<audio SHA-256>". Must equal the artifact's
     // own relative path minus ".transcript.json". Stays stable across path moves.
     "externalKey": "2026-01-15/09-30-00",
     "dateFolder": "2026-01-15",              // relative date-folder key
@@ -169,7 +198,7 @@ from container-derived timestamps.
   duration; `sha256` is a hash of the metadata payload, marked
   `sha256_kind: metadata_v1` — audio bytes are not read).
 - Records: `record_type_key = voice_recording`, `modality = AUDIO`,
-  `external_id = <YYYY-MM-DD>/<HH-MM-SS>`, author = the primary user.
+  `external_id = recording.externalKey`, author = the primary user.
 - Record versions: rendered readable transcript in `body_text`
   (`[m:ss] Speaker: text` turn lines), `start_at`/`end_at`/`duration_ms`,
   `language_code`, `local_timezone`/`local_utc_offset_minutes`, pipeline +

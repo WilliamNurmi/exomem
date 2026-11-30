@@ -45,6 +45,7 @@ export function instagramIngestor(
             primaryUserName: profileName,
             dryRun: context.options.dryRun,
             batchSize: 250,
+            writeProgress: (line) => process.stderr.write(`[instagram] ${line}\n`),
             chunkingVersion: MESSENGER_DERIVATION.chunking.chunkingVersion,
             chunkLayers: MESSENGER_DERIVATION.chunking.layers,
             chunkRefreshMode: 'changed',

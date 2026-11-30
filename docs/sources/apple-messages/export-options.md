@@ -47,6 +47,9 @@ Export steps (official Apple tooling)
 	•	Encrypted backups include additional sensitive datasets (passwords, Wi‑Fi settings, Health, call history).
 	•	For messages-only export, encryption is optional, but if you do encrypt, you must keep the password.
 
+For an existing backup run `pnpm export:iphone apple-messages "/path/to/backup"` and
+use the printed import command. See [Apple Messages](apple-messages.md#completed-iphone-backups).
+
 Export steps (cross-platform CLI)
 	•	Use libimobiledevice’s idevicebackup2 to create a backup on Linux/macOS (useful for headless flows). idevicebackup2 is specifically for creating/restoring iOS backups.
 

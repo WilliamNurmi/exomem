@@ -13,6 +13,8 @@ import {
   validateVectorizationBackendConfig,
 } from '../vectorization';
 
+import { findActivePrimaryUserId } from '../shared/primary-user';
+
 import { readTranscriptArtifacts, resolveRecordingOccurredAt } from './artifact';
 import {
   createRecordingsChunkLayers,
@@ -80,7 +82,11 @@ export async function runRecordingsIngestion(
       )
     : {};
 
-  const authorPersonId = await resolveAuthorPersonId(context.prisma, config.authorPersonId);
+  const authorPersonId = await resolveAuthorPersonId(
+    context.prisma,
+    config.authorPersonId,
+    artifacts.length > 0 && !context.options.dryRun
+  );
 
   const vectorization = createVectorizationFromConfig(config.vectorization.backend);
   const tokenCounter = createEstimatedTokenCounter();
@@ -134,12 +140,11 @@ export async function runRecordingsIngestion(
   };
 }
 
-// A database can hold several is_primary_user rows; attributing every memo to
-// the wrong person silently would be worse than failing.
 const resolveAuthorPersonId = async (
   prisma: PrismaClient,
   configuredAuthorPersonId: string | undefined,
-): Promise<string> => {
+  initializeOwner: boolean
+): Promise<string | undefined> => {
   if (configuredAuthorPersonId !== undefined) {
     const person = await prisma.person.findFirst({
       where: { id: configuredAuthorPersonId, deletedAt: null },
@@ -155,21 +160,14 @@ const resolveAuthorPersonId = async (
     return person.id;
   }
 
-  const primaryUsers = await prisma.person.findMany({
-    where: { isPrimaryUser: true, deletedAt: null },
-    select: { id: true, displayName: true },
-    orderBy: { createdAt: 'asc' },
-  });
+  const primaryId = await findActivePrimaryUserId(prisma);
+  if (primaryId !== null || !initializeOwner) return primaryId ?? undefined;
 
-  if (primaryUsers.length !== 1) {
-    throw new Error(
-      `Expected exactly one active primary-user person to attribute recordings to, found ${primaryUsers.length} ` +
-        `(${primaryUsers.map((person) => `${person.displayName ?? 'unnamed'}:${person.id}`).join(', ') || 'none'}). ` +
-        'Pass --author-person-id explicitly.',
-    );
-  }
-
-  return primaryUsers[0].id;
+  // The partial unique index also arbitrates concurrent first imports.
+  await prisma.person.createMany({ data: [{ isPrimaryUser: true }], skipDuplicates: true });
+  const owner = await findActivePrimaryUserId(prisma);
+  if (!owner) throw new Error('The archive owner was removed during import. Retry the recording import.');
+  return owner;
 };
 
 const countOccurredAtSources = (

@@ -108,8 +108,8 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
       summary: 'Request a JSON "Download your information" export from Meta Accounts Center.',
       steps: [
         'Open https://accountscenter.facebook.com/info_and_permissions/dyi/ (Accounts Center → Your information and permissions → Download your information).',
-        'Choose "Download or transfer information", pick the Facebook profile, then "All available information" (or at least Messages).',
-        'Set format to JSON, media quality as you prefer, date range "All time", and create the files.',
+        'Choose Create export, the Facebook profile and Export to device. For a messages-only request, clear preselected categories and select Messages.',
+        'Verify JSON, the requested date range (All time for full history) and media quality before submitting. Confirm the provider shows the request as pending.',
       ],
       arrival:
         'Meta notifies you by email and in Accounts Center when the export is ready (minutes to a few days); large accounts arrive as several ZIP parts that stay downloadable for a few days.',
@@ -202,7 +202,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     docs: ['docs/sources/spotify/spotify.md'],
     exportPlaybook: {
       summary: 'Request Extended streaming history from Spotify Account Privacy.',
-      steps: ['Open https://www.spotify.com/account/privacy/ and request Extended streaming history. Account data also contains recent plays.', 'Confirm the request if prompted and download the ZIP when Spotify emails you.'],
+      steps: ['Open https://www.spotify.com/account/privacy/ and request Extended streaming history. Account data also contains recent plays.', 'Follow the matching request confirmation email and verify the account page shows preparation. The later delivery email links to the download.'],
       arrival: 'Spotify sends a download link by email.',
       placement: 'Place the ZIP or extracted history files in data/spotify/. For multiple accounts, use a stable subdirectory for each account.',
     },
@@ -326,19 +326,20 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     docs: ['docs/sources/recordings/recordings.md'],
     exportPlaybook: {
       summary:
-        'Ingests transcript artifacts produced by a separate transcription pipeline, not raw audio.',
+        'Import existing transcripts or prepare loose recordings with a local recognizer.',
       steps: [
         'Run a transcriber that writes `*.transcript.json` artifacts in the format described in docs/sources/recordings/recordings.md.',
-        'Point it at data/recordings/transcripts/ (or set the handoff directory with --handoff-dir).',
+        'For loose audio and a local recognizer’s timed JSON, use pnpm prepare:recording <audio> <json> <engine> <model>.',
+        'Use data/recordings/transcripts/ for handoff files or select their directory with --handoff-dir.',
       ],
       arrival: 'As fast as the transcriber processes audio.',
-      placement: 'data/recordings/transcripts/<YYYY-MM-DD>/<HH-MM-SS>.transcript.json',
+      placement: 'data/recordings/transcripts/<recording key>.transcript.json',
     },
     ingest: {
       command: 'pnpm ingest:recordings',
       parameterTarget: 'recordings_ingest',
       requirements:
-        'Exomem does not transcribe audio: this needs a transcription pipeline that writes the artifacts described in docs/sources/recordings/recordings.md. Skip this source unless one already runs.',
+        'Reuse compatible v2 artifacts or prepare selected audio with a local transcriber using the recording guide. Verify one searchable clip before processing the remainder.',
     },
     presence: {
       kind: 'files-in-configured-directory',
@@ -359,7 +360,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     exportPlaybook: {
       summary: 'Create a local iPhone backup with Apple Devices on Windows or Finder on Mac, or export individual chats from the phone.',
       steps: [
-        'Connect and unlock the iPhone, approve Trust on the phone, then select it in Apple Devices or Finder. Under General, choose a backup to this computer and click Back Up Now.',
+        'Connect and unlock the iPhone, approve Trust on the phone, then select it in Apple Devices or Finder. Under General, use Back Up Now to create the local backup and preserve the owner’s recurring backup preference.',
         'Wait for completion. Under Manage Backups, right-click the backup and choose Show in Explorer or Show in Finder. Run pnpm export:whatsapp "/path/to/backup" on that computer (inside WSL on Windows). Enter any backup password privately in the terminal.',
         'For individual chats on iOS or Android, choose Export chat without media and unzip the transcript.',
       ],
@@ -415,15 +416,16 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     key: 'apple_messages',
     displayName: 'Apple Messages',
     categoryKey: 'messaging',
-    description: 'Apple Messages (iMessage and SMS) ingestion from a copy of the macOS chat.db database.',
+    description: 'Apple Messages (iMessage and SMS) from a Mac Messages library or a completed iPhone backup.',
     status: 'implemented',
     dataDirectoryName: 'apple-messages',
     docs: ['docs/sources/apple-messages/apple-messages.md', 'docs/sources/apple-messages/export-options.md'],
     exportPlaybook: {
-      summary: 'Snapshot a synced Mac Messages library and its locally available attachments.',
+      summary: 'Snapshot a synced Mac Messages library or extract Messages from a completed local iPhone backup.',
       steps: [
         'On the Mac, enable Messages in iCloud and let it finish syncing so chat.db holds the whole history.',
         'Give the terminal Full Disk Access if needed, then run pnpm export:apple-messages.',
+        'For an existing iPhone backup, run pnpm export:iphone apple-messages <backup> and use the printed import path.',
       ],
       arrival: 'Immediate.',
       placement: 'Run pnpm ingest:apple-messages. The exporter writes under $DATA_DIR/apple-messages/. Select a particular snapshot or copied chat.db with --source-dir.',
@@ -528,7 +530,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     docs: ['docs/sources/location/location.md'],
     exportPlaybook: {
       summary: 'Export GPS history from Location Log as JSON or GPX.',
-      steps: ['Choose the desired time range in Location Log and save the JSON or GPX export.'],
+      steps: ['Choose the desired time range in Location Log and save the JSON or GPX export, or run pnpm export:iphone location <backup> on a completed local iPhone backup.'],
       arrival: 'Available when the export finishes.',
       placement: 'Copy the files into data/location/ and run pnpm ingest:location.',
     },

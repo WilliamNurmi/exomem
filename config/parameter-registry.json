@@ -1066,7 +1066,7 @@
           "cliFlag": "author-person-id",
           "type": "string",
           "envVars": ["RECORDINGS_AUTHOR_PERSON_ID"],
-          "description": "Person id recordings are attributed to. Defaults to the single active primary-user person; ambiguity fails fast."
+          "description": "Person id recordings are attributed to. Defaults to the single active archive owner. A first live import of valid recordings initializes the owner if needed."
         },
         {
           "key": "importLabel",

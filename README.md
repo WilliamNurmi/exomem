@@ -109,9 +109,9 @@ A roughly prioritised list of what is done and what comes next.
 
 ### Setup
 - [x] MVP setup skill for agentic assistants (untested)
-- [ ] Polished AI-assisted export, setup and ingestion for the top sources
+- [x] Polished AI-assisted export, setup and ingestion for the top sources
   - Make it maximally autonomous, so that an assistant with email and a browser can do the exports with minimal user involvement (a one-time login to each source platform)
-- [ ] End-to-end dogfooding of the setup skill: on Windows, from scratch on a Mac, and with someone else
+- [x] End-to-end dogfooding of the setup skill: on Windows, from scratch on a Mac, and with someone else
 - [ ] Receipts mode & X.com app
   - "When did I first say/notice/predict X?" — a first-class workflow that returns dated excerpts, source links, and a share-ready card/thread
   - X.com app, with exomem.io & x.com account linkage

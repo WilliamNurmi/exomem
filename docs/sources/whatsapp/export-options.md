@@ -3,7 +3,7 @@
 ## Local iPhone backup
 
 1. Connect the iPhone by USB to the computer making the backup. Unlock it and approve **Trust** on the phone if prompted. Open **Apple Devices** on Windows or **Finder** on Mac, select the phone and open **General**. [Windows backup guide](https://support.apple.com/en-us/108967) · [Mac backup guide](https://support.apple.com/en-us/108796)
-2. Choose the backup to this computer and click **Back Up Now**. Wait for the last backup time to update. Under **Manage Backups**, right-click the completed backup and choose **Show in Explorer** or **Show in Finder**. Select the folder containing `Manifest.plist`, `Manifest.db` and `Status.plist`. [Locate a backup](https://support.apple.com/en-us/108809)
+2. Use the manual **Back Up Now** action for a local backup while preserving the scheduled backup preference. Check for growing backup files. If the transfer stalls, bring Apple Devices into view and check whether the phone needs unlocking. Wait for the last backup time to update. Under **Manage Backups**, right-click the completed backup and choose **Show in Explorer** or **Show in Finder**. Select the folder containing `Manifest.plist`, `Manifest.db` and `Status.plist`. [Locate a backup](https://support.apple.com/en-us/108809)
 3. From a checkout on the computer holding the backup, give the exporter that folder. In WSL, `wslpath -u 'C:\path\to\backup'` converts the Explorer path for the Linux shell. An encrypted backup prompts privately for its backup password in an interactive terminal. The exporter reads the manifest and stages WhatsApp files. If the consumer app's `ChatStorage.sqlite` is missing, use an individual chat export. [Encrypted backup reader](https://github.com/jsharkey13/iphone_backup_decrypt)
 
    ```sh

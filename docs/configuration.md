@@ -245,7 +245,7 @@ Configuration parameters for src/scripts/ingest-recordings.ts
 | `handoffDir` | `handoff-dir` | `RECORDINGS_HANDOFF_DIR` | `string` | `$DATA_DIR/recordings/transcripts` | `` | Transcript-artifact handoff directory written by the transcription pipeline (format: docs/sources/recordings/recordings.md). |  |
 | `audioRootDir` | `audio-root-dir` | `RECORDINGS_AUDIO_ROOT_DIR` | `string` | `$DATA_DIR/recordings/audio` | `` | Audio store the transcript artifacts refer to, for example the recorder app's iCloud Documents folder (metadata reference only; audio bytes are never read). |  |
 | `localTimezone` | `local-timezone` | `` | `string` | `local` | `` | IANA timezone used to interpret folder+filename wall times; local resolves from the runtime environment. |  |
-| `authorPersonId` | `author-person-id` | `RECORDINGS_AUTHOR_PERSON_ID` | `string` | `` | `` | Person id recordings are attributed to. Defaults to the single active primary-user person; ambiguity fails fast. |  |
+| `authorPersonId` | `author-person-id` | `RECORDINGS_AUTHOR_PERSON_ID` | `string` | `` | `` | Person id recordings are attributed to. Defaults to the single active archive owner. A first live import of valid recordings initializes the owner if needed. |  |
 | `importLabel` | `import-label` | `` | `string` | `` | `` | Optional import batch label. |  |
 | `artifactLimit` | `artifact-limit` | `` | `number` | `` | `` | Limit number of artifacts for iterative/dev runs. |  |
 | `batchSize` | `batch-size` | `` | `number` | `250` | `` | createMany/raw insertion batch size. |  |

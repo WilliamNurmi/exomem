@@ -9,14 +9,17 @@ import hashlib
 import json
 import mimetypes
 import os
-import plistlib
 import re
-import shutil
-import sqlite3
-from contextlib import closing, contextmanager
-from getpass import getpass
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
+
+from iphone_backup import (
+    SQLITE_SIDECARS,
+    checked_database,
+    extract_file,
+    file_digest,
+    manifest,
+)
 
 DOMAIN = "AppDomainGroup-group.net.whatsapp.WhatsApp.shared"
 APP_DOMAIN = "AppDomain-net.whatsapp.WhatsApp"
@@ -60,67 +63,18 @@ def wanted(domain, path):
     )
 
 
-@contextmanager
-def manifest(backup):
-    info = plistlib.loads((backup / "Manifest.plist").read_bytes())
-    if info["IsEncrypted"]:
-        from iphone_backup_decrypt import EncryptedBackup
-
-        reader = EncryptedBackup(
-            backup_directory=str(backup), passphrase=getpass("iPhone backup password: ")
-        )
-        with reader.manifest_db_cursor() as cursor:
-            yield cursor, reader
-    else:
-        with closing(
-            sqlite3.connect((backup / "Manifest.db").as_uri() + "?mode=ro", uri=True)
-        ) as db:
-            yield db.cursor(), None
-
-
-def file_digest(path):
-    hasher = hashlib.sha256()
-    with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(1024 * 1024), b""):
-            hasher.update(chunk)
-    return hasher.hexdigest()
-
-
-def manifest_size(metadata):
-    if not metadata:
-        return None
-    archive = plistlib.loads(metadata)
-    item = archive["$objects"][archive["$top"]["root"].data]
-    return item.get("Size")
-
-
 def stage_file(backup, reader, row, store, temp):
-    file_id, domain, name, metadata = row
-    if not re.fullmatch(r"[0-9a-f]{40}", file_id):
-        raise ValueError("Invalid iPhone backup manifest file ID.")
-    expected_size = manifest_size(metadata)
-    if reader and expected_size == 0:
-        # Empty regular files can have no per-file encryption key.
-        temp.touch()
-    elif reader:
-        reader.extract_file(
-            relative_path=name, domain_like=domain, output_filename=str(temp)
-        )
-    else:
-        source = backup / file_id[:2] / file_id
-        if not source.resolve().is_relative_to(backup) or not source.is_file():
-            raise ValueError(
-                "A selected WhatsApp file is missing from the backup. Finish copying it and retry."
-            )
-        shutil.copyfile(source, temp)
-    digest = file_digest(temp)
+    _, domain, name, _ = row
+    info = extract_file(
+        backup,
+        reader,
+        row,
+        temp,
+        sqlite_database=domain == DOMAIN and name in DATABASES,
+    )
+    digest = info["sha256"]
     blob = store / "objects" / digest[:2] / digest
     blob.parent.mkdir(parents=True, exist_ok=True)
-    size = temp.stat().st_size
-    if expected_size is not None and expected_size != size:
-        raise ValueError(
-            "A WhatsApp file is incomplete. Finish copying the iPhone backup and retry."
-        )
     try:
         os.link(temp, blob)
     except FileExistsError:
@@ -129,18 +83,12 @@ def stage_file(backup, reader, row, store, temp):
     temp.unlink(missing_ok=True)
     return {
         "path": name if domain == DOMAIN else "app/" + name,
-        "sha256": digest,
-        "size": size,
+        **info,
         "mime": mimetypes.guess_type(name)[0],
     }
 
 
 def stage(backup, store):
-    status = plistlib.loads((backup / "Status.plist").read_bytes())
-    if status.get("SnapshotState") != "finished":
-        raise ValueError(
-            "The iPhone backup is incomplete. Wait for Back Up Now to finish."
-        )
     store.mkdir(mode=0o700, parents=True, exist_ok=True)
     with manifest(backup) as (cursor, reader), TemporaryDirectory(dir=store) as tempdir:
         rows = cursor.execute(
@@ -156,6 +104,19 @@ def stage(backup, store):
         files = [
             stage_file(backup, reader, row, store, temp / "file") for row in selected
         ]
+        by_name = {entry["path"]: entry for entry in files}
+        for entry in files:
+            if "manifestSize" in entry:
+                database = {}
+                for suffix in ("", *SQLITE_SIDECARS):
+                    part = by_name.get(entry["path"] + suffix)
+                    if part:
+                        key = part["sha256"]
+                        database[suffix] = store / "objects" / key[:2] / key
+                with checked_database(database):
+                    print(
+                        f"Verified SQLite size discrepancy ({entry['manifestSize']} expected, {entry['size']} actual)."
+                    )
         receipt = json.dumps(
             {"format": 1, "domain": DOMAIN, "files": files}, ensure_ascii=True
         ).encode()

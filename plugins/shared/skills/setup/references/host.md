@@ -25,6 +25,9 @@ sandbox accounts under the platform's control. WSL distributions are registered 
 Check `wsl --status` and `wsl --list --verbose` in that user's session with a bounded wait. On
 a fresh PC, `wsl.exe` may only display installation instructions. Inventory any accessible,
 persistent Linux guest on this PC and any Docker installation and its active engine.
+Check the shell identity and elevation independently of the agent's tool permissions.
+If CIM hardware queries are unavailable, use OS-reported memory, processor information
+and `nvidia-smi` where available. Recheck tool versions inside the eventual guest.
 
 Prefer a working WSL 2 distribution or an existing Linux VM that can run the checkout, Compose
 and the embedding service. For a VM managed by Hyper-V, VMware or another installed hypervisor,
@@ -51,10 +54,12 @@ download against the SHA-256 in Microsoft's distribution list.
 
 If elevation is unavailable, keep only the privileged step pending. Continue selected export
 requests and staging. Give the user the smallest administrator action the platform requires.
+Track installation, Virtual Machine Platform activation, restart and owner distro
+registration separately. A DISM exit code of 3010 means the feature needs a restart.
 Use the agreed restart window once the installer has run and Windows needs one. On resume, check
 the distro list yourself. If the distro is missing, use `wsl --install -d <distro>`
 or, for the offline path, `wsl --install --from-file <path> --no-launch`.
-Open the distro if first-launch setup is pending. Hand over any interactive credential prompt, then verify
+Finish the interactive first launch before starting guest package installation. Hand over any interactive credential prompt, then verify
 `wsl --list --verbose` shows version 2 for that distro. Keep the checkout in the Linux user's
 home directory and run Exomem commands there. Verify Docker Compose can reach the daemon and, for
 NVIDIA, that `nvidia-smi` works inside the distro.
@@ -62,7 +67,7 @@ NVIDIA, that `nvidia-smi` works inside the distro.
 
 ## Install and verify Exomem
 
-Check Git, Node 22, the pnpm version in `package.json`, Docker with Compose, and uv for host-native
+Check Git, Node 22, the pnpm version in `package.json`, Docker with Compose, zip and unzip for the smoke suite, and uv for host-native
 embeddings. Check free disk for the selected exports, database and model cache, available RAM inside
 the runtime and GPU memory. Install missing prerequisites with the user's package manager within the
 agreed scope.
@@ -78,6 +83,11 @@ For CUDA or Apple Silicon use `pnpm embed:service:install` and keep `pnpm embed:
 the archive host across imports and queries. For a CPU-only Compose setup, the bundled alternative
 is `EXOMEM_STACK_EMBEDDINGS_CPU=true` in the host's `.env` and `pnpm stack:up`. Use a local endpoint
 for personal data.
+
+Report dependency downloads, model download and warm-up as separate stages when first startup
+takes time. On resume, check the database, embedding endpoint and pairing/relay status again.
+WSL session services may have stopped. Restart missing services using the existing configuration
+and repeat the embedding probe and live assistant read.
 
 Start with the checkout's default model. Read `/healthz` at the service origin and POST a single
 invented input such as `{"input":["A train leaves at noon."]}` to the configured `/v1/embeddings`

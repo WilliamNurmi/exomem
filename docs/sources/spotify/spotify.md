@@ -2,6 +2,8 @@
 
 Request **Extended streaming history** on Spotify’s Account Privacy page for the most detailed timeline. **Account data** also includes recent history with minute precision. Download the ZIP and keep it intact. [Spotify’s field guide](https://support.spotify.com/us/article/understanding-your-data/)
 
+Verify the package selection on the account page. If Spotify emails a confirmation link, follow it and verify that the request is in preparation. The later delivery notice opens the download.
+
 Run `pnpm ingest:spotify` with the ZIP in the Spotify source directory. You can also supply extracted history JSON. Use `--source-dir` to select a different directory or `--dry-run` to preview the import. A dry run records a batch and its metrics.
 
 ## Organizing exports

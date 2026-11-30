@@ -25,6 +25,16 @@ const main = async (): Promise<void> => {
 
   printOk(`.env present with EXOMEM_SETUP_MODE=${setupMode}`);
 
+  if (process.platform !== 'win32') {
+    for (const utility of ['zip', 'unzip']) {
+      const probe = spawnSync(utility, ['-v'], { stdio: 'ignore' });
+      if (probe.status !== 0) {
+        throw new Error(`Install ${utility} in the archive runtime for ZIP imports and project:smoke.`);
+      }
+    }
+    printOk('zip and unzip available in the archive runtime');
+  }
+
   const dataDirectory = resolve(process.cwd(), resolveRequiredProcessEnv('DATA_DIR'));
   if (!existsSync(dataDirectory)) {
     throw new Error(`DATA_DIR does not exist: ${dataDirectory}`);

@@ -128,7 +128,7 @@ const readIngestedRecordCounts = async (): Promise<ReadonlyMap<string, number> |
         _count: {
           select: {
             records: {
-              where: activeRecordWhere(),
+              where: { ...activeRecordWhere(), currentVersionId: { not: null } },
             },
           },
         },
