@@ -192,6 +192,11 @@ export interface SyncChunkBuildContext {
 }
 
 export interface SourceSyncBundle {
+  /** Identities a source migration will adopt before the real sync. Only the read-only planner uses this projection. */
+  readonly dryRunAdoption?: {
+    readonly records: readonly SyncStoredRecord[];
+    readonly collections: Readonly<Record<string, string>>;
+  };
   readonly collections: readonly SyncCollectionDraft[];
   readonly records: readonly SyncRecordDraft[];
   readonly relations: readonly SyncRelationDraft[];

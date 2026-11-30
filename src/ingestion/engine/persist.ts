@@ -69,16 +69,20 @@ export const persistSourceSync = async (
   }
 
   log('Loading stored sync state...');
-  const storedState = await loadStoredSyncState(config.prisma, {
+  const loaded = await loadStoredSyncState(config.prisma, {
     sourceId: config.sourceId,
     scope: config.scope,
     embeddingModelKey: config.vectorization?.embeddingModelKey,
   });
+  const projected = config.dryRun ? bundle.dryRunAdoption : undefined;
+  const storedState = projected
+    ? { ...loaded, storedRecords: [...loaded.storedRecords, ...projected.records] }
+    : loaded;
   const storedRecordByIdentityKey = indexByKey(storedState.storedRecords, (record) =>
     syncRecordIdentityKey(record)
   );
   const collectionIdByKey = config.dryRun
-    ? await findCollections(config, bundle)
+    ? { ...projected?.collections, ...(await findCollections(config, bundle)) }
     : await ensureCollections(config, bundle);
   const recordPlanEntries = bundle.records.map<RecordPlanEntry>((draft) => {
     const identityKey = syncRecordIdentityKey(draft);

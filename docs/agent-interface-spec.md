@@ -520,6 +520,7 @@ Supports opening either a whole record or a specific **passageRef** returned by 
         emoji: string; actor: string | null; actorKey: string | null; at: string | null;
         status: "observed" | "retained"; snapshot: string;
         part?: string; eventId?: string; actorSnapshot?: string; timeSnapshot?: string;
+        unattributedCount?: number; // observed total beyond the individually listed reactions
       }>;
     };
     participants?: Array<{ personId: string; displayName?: string; roleKey: string }>;

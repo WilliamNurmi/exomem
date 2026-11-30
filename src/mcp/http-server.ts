@@ -9,6 +9,7 @@ import { createExomemQueryServices, ExomemQueryServices, QueryChannel } from '..
 import {
   createExposureScopedQueryServices,
   createRemoteExposurePolicyReader,
+  inheritTelegramCollectionVisibility,
   RemoteExposurePolicy,
 } from '../query/exposure-policy';
 
@@ -27,7 +28,7 @@ const ALLOWED_LOOPBACK_HOST_HEADERS = ['localhost', '127.0.0.1', '[::1]'];
 export interface McpHttpListenerDependencies {
   readonly services: ExomemQueryServices;
   readonly config: McpHttpConfig;
-  readonly readExposurePolicy: () => RemoteExposurePolicy;
+  readonly readExposurePolicy: () => RemoteExposurePolicy | Promise<RemoteExposurePolicy>;
   readonly serverVersion: string;
   readonly log: (line: string) => void;
 }
@@ -228,7 +229,7 @@ const routeRequest = async (input: {
     rpcSummary: summarizeJsonRpc(parsedBody),
   });
 
-  const services = resolveChannelServices({
+  const services = await resolveChannelServices({
     dependencies,
     channel,
   });
@@ -258,22 +259,22 @@ const routeRequest = async (input: {
   await input.mcpHandler(request, response, parsedBody);
 };
 
-const resolveChannelServices = (input: {
+const resolveChannelServices = async (input: {
   readonly dependencies: McpHttpListenerDependencies;
   readonly channel: QueryChannel;
-}): ExomemQueryServices | Error => {
+}): Promise<ExomemQueryServices | Error> => {
   if (!input.dependencies.config.policyChannels.includes(input.channel)) {
     return input.dependencies.services;
   }
 
   try {
     return createExposureScopedQueryServices(input.dependencies.services, {
-      policy: input.dependencies.readExposurePolicy(),
+      policy: await input.dependencies.readExposurePolicy(),
       channel: input.channel,
     });
   } catch (error) {
     return new Error(
-      `Remote exposure policy could not be read, so policy-scoped requests are refused: ${error instanceof Error ? error.message : String(error)}`,
+      `Remote exposure policy could not be read, so policy-scoped requests are refused: ${error instanceof Error ? error.message : String(error)}`
     );
   }
 };
@@ -308,10 +309,11 @@ export const startMcpHttpServer = async (): Promise<{
     prisma,
     serverVersion,
   });
+  const readPolicy = createRemoteExposurePolicyReader(config.exposurePolicyPath);
   const app = createMcpHttpApp({
     services,
     config,
-    readExposurePolicy: createRemoteExposurePolicyReader(config.exposurePolicyPath),
+    readExposurePolicy: () => inheritTelegramCollectionVisibility(prisma, readPolicy()),
     serverVersion,
     log: (line) => process.stderr.write(`${line}\n`),
   });

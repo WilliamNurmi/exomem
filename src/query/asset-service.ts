@@ -182,7 +182,8 @@ const findStoredAsset = (prisma: PrismaClient, assetId: string): Promise<StoredA
 
 // An asset is visible when its own source is not local-only and at least one
 // record that links it is visible (an unreferenced attachment has no linking
-// record and follows its source alone).
+// record and ordinarily follows its source alone). Telegram assets are always chat
+// attachments, so their collection must be known before serving a filtered request.
 const isAssetVisible = (asset: StoredAsset, exclude: ReadAssetRequest['exclude']): boolean => {
   if (isRecordExcluded(exclude, { sourceKey: asset.source.key })) {
     return false;
@@ -193,7 +194,9 @@ const isAssetVisible = (asset: StoredAsset, exclude: ReadAssetRequest['exclude']
     collectionId: link.recordVersion.record.collectionId,
   }));
 
-  return linkedRecords.length === 0 || linkedRecords.some((record) => !isRecordExcluded(exclude, record));
+  if (!linkedRecords.length)
+    return asset.source.key !== 'telegram' || !exclude?.collectionIds?.length;
+  return linkedRecords.some((record) => !isRecordExcluded(exclude, record));
 };
 
 // Storage paths are what ingestion recorded: an absolute file path, a

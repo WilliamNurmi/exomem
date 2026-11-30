@@ -55,6 +55,7 @@ export interface ChatExportIngestionConfig {
 
 export interface FacebookMessengerIngestionConfig {
   readonly sourceDirectoryPath: string;
+  readonly chatLocalTimezone?: string;
   readonly chatExport?: ChatExportIngestionConfig;
   readonly messengerMetadataArchivePath?: string;
   readonly messengerThreadIds?: readonly string[];

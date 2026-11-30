@@ -882,6 +882,7 @@ const buildCitationLabel = (input: {
       ? undefined
       : new Date(Number(input.endMs)).toISOString();
   const messengerLike =
+    input.recordTypeKey === 'telegram_chat_transcript' ||
     input.recordTypeKey === 'whatsapp_chat_transcript' ||
     input.recordTypeKey === 'messenger_thread_transcript' ||
     input.recordTypeKey === 'messenger_message' ||

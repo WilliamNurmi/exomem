@@ -8,7 +8,7 @@ import { DEMO_LOCAL_TIMEZONE, DEMO_OWNER_NAME, DEMO_PEOPLE, resolveDemoCorpusPat
 import { loadChatExportConversationFiles, toMessengerConversation } from '../ingestion/chat-exports';
 import { appleDateToUnixMs } from '../ingestion/apple-messages/body';
 import { CHAT_SOURCE, readAppleHistory } from '../ingestion/apple-messages/read';
-import { loadTelegramConversations, parseTelegramExport } from '../ingestion/chat-exports/telegram';
+import { readTelegramSnapshot, parseTelegramHistory } from '../ingestion/telegram/read';
 import { loadWhatsAppConversations, parseWhatsAppChatText } from '../ingestion/chat-exports/whatsapp';
 import { extractMessengerThreadExternalIdFromThreadPath } from '../ingestion/facebook-messenger/thread-identifiers';
 import { buildThreadAggregations } from '../ingestion/facebook-messenger/transform';
@@ -75,7 +75,7 @@ void test('demo WhatsApp export loads two chats spoken only by the cast', async 
 });
 
 void test('Telegram exports: account and single-chat shapes, entity text, service messages', async () => {
-  const single = parseTelegramExport(
+  const single = parseTelegramHistory(
     JSON.stringify({
       name: 'Priya Natarajan',
       id: 1001,
@@ -83,24 +83,36 @@ void test('Telegram exports: account and single-chat shapes, entity text, servic
         { id: 1, type: 'service', date_unixtime: '1783585800', text: '' },
         { id: 2, type: 'message', date_unixtime: '1783585815', from: 'Priya Natarajan', text: ['Which ', { type: 'bold', text: 'edition' }, '?'] },
         { id: 3, type: 'message', date: '2026-07-09T08:41:50Z', from: null, text: 'Gone' },
+        { id: 4, type: 'unsupported' },
+        { id: 5, type: 'message', date_unixtime: '1783585820', rich_message: { blocks: [
+          { type: 'paragraph', text: { type: 'concat', text: [{ type: 'plain', text: 'Read ' }, { type: 'bold', text: { type: 'plain', text: 'this.' } }] } }
+        ] } },
+
       ],
     }),
-    'result.json',
+    'UTC',
   );
-  const demo = await loadTelegramConversations({ exportPath: PATHS.telegramExportDirectory, localTimezone: DEMO_LOCAL_TIMEZONE });
+  const demo = (await readTelegramSnapshot(PATHS.telegramExportDirectory, DEMO_LOCAL_TIMEZONE)).history;
 
   assert.deepEqual(
-    single[0].messages.map((message) => [message.senderName, message.text, message.timestampMs]),
+    single.events.filter(message => message.raw.type === 'message').map((message) => [message.name, message.text, message.at?.getTime()]),
     [
       ['Priya Natarajan', 'Which edition?', 1783585815000],
-      ['Deleted Account', 'Gone', Date.parse('2026-07-09T08:41:50Z')],
+      [undefined, 'Gone', Date.parse('2026-07-09T08:41:50Z')],
+      [undefined, 'Read this.', 1783585820000],
     ],
   );
-  assert.deepEqual(demo.map((conversation) => conversation.title), ['Book club', 'Priya Natarajan']);
-  assert.ok(demo[0].messages.some((message) => message.text.includes('The best time to plant a tree')));
-  demo.forEach((conversation) => {
-    conversation.participantNames.forEach((name) => { assert.ok(CAST.has(name), name); });
-  });
+  assert.equal(parseTelegramHistory(JSON.stringify({ type: 'saved_messages', id: 1001, messages: [] }), 'UTC').owner, 'user1001');
+  const sameId = { id: 1, type: 'message', date_unixtime: '1700000000', text: 'Bring a map.' };
+  assert.throws(() => parseTelegramHistory(JSON.stringify({ id: 1002, type: 'public_supergroup', messages: [
+    sameId, { ...sameId, text: 'Bring a compass.' },
+  ] }), 'UTC'), /Conflicting Telegram message objects/);
+  assert.equal(single.events[3].at, null);
+  assert.equal(single.events[3].text, '[Unsupported message]');
+  assert.deepEqual(demo.chats.map((conversation) => conversation.title), ['Book club', 'Priya Natarajan']);
+  assert.ok(demo.chats[0].events.some((message) => message.text.includes('The best time to plant a tree')));
+  assert.ok(demo.events.some(message => message.raw.action === 'create_group'));
+  demo.labels.forEach(name => { assert.ok(CAST.has(name)); });
 });
 
 void test('Apple Messages: chat.db rows, attributedBody text, handles and Apple dates', async () => {
@@ -131,14 +143,13 @@ void test('chat exports become Messenger threads with a stable numeric id and so
   };
   const messenger = toMessengerConversation('whatsapp', conversation);
   const [thread] = buildThreadAggregations([{ archivePath: 'x', fileIndex: 0, conversation: messenger }]);
-  const files = await loadChatExportConversationFiles('telegram', {
-    exportPath: PATHS.telegramExportDirectory,
+  const files = await loadChatExportConversationFiles('whatsapp', {
+    exportPath: PATHS.whatsAppExportDirectory,
     localTimezone: DEMO_LOCAL_TIMEZONE,
   });
 
   assert.match(messenger.thread_path, /^inbox\/portoplanning_\d+$/u);
   assert.equal(messenger.thread_path, toMessengerConversation('whatsapp', { ...conversation, messages: [] }).thread_path);
-  assert.notEqual(messenger.thread_path, toMessengerConversation('telegram', conversation).thread_path);
   assert.ok(extractMessengerThreadExternalIdFromThreadPath(messenger.thread_path).length > 0);
   assert.deepEqual(thread.messages.map((message) => message.rawContent), ['first', 'second', 'third']);
   assert.equal(files.length, 2);

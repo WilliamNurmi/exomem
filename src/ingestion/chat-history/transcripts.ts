@@ -66,7 +66,12 @@ export const buildChatTranscripts = async (
       speaker:
         e.sender === source.owner
           ? (ownerName ?? 'Me')
-          : (history.labels.get(e.sender ?? '') ?? e.sender ?? ''),
+          : String(
+              records[i].version.metadata.sender_display_name ??
+                history.labels.get(e.sender ?? '') ??
+                e.sender ??
+                ''
+            ),
       text: e.text,
       signature: records[i].contentSignature,
     }))
@@ -102,7 +107,7 @@ export const buildChatTranscripts = async (
       chat,
       at: row.occurredAt,
       text: version.bodyText ?? '',
-      speaker: row.authorIdentity?.displayName ?? '',
+      speaker: String(meta.sender_display_name ?? row.authorIdentity?.displayName ?? ''),
       signature: String(meta.content_signature_v1 ?? ''),
       storedVersionId: version.id,
     }));
@@ -119,7 +124,7 @@ export const buildChatTranscripts = async (
     ([key, lines]) => {
       const ordered = [...(lines ?? [])].sort(
         (a, b) =>
-          (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0) || identity(a).localeCompare(identity(b))
+          (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0) || (source.compareSameTimeEvents?.(a.id, b.id) ?? identity(a).localeCompare(identity(b)))
       );
       return { key, chat: ordered[0].chat, lines: ordered };
     }

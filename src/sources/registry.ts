@@ -387,12 +387,12 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     exportPlaybook: {
       summary: 'Telegram Desktop → Settings → Advanced → Export Telegram data, in JSON format.',
       steps: [
-        'Open Telegram Desktop (not the phone app) → Settings → Advanced → Export Telegram data.',
-        'Tick the chat types to include, untick media, and choose "Machine-readable JSON".',
-        'Start the export; Telegram may ask to confirm it from another device first.',
+        'Open Telegram Desktop (Telegram Lite in the Mac App Store) → Settings → Advanced → Export Telegram data.',
+        'Select the chat and media types, size limit and "Machine-readable JSON". Include account information to identify your outgoing messages.',
+        'Start the export. If Telegram applies a 24-hour delay, return to the same app and confirm the export when it is ready.',
       ],
       arrival: 'Usually minutes; a first export request can be delayed 24 hours for security.',
-      placement: 'Move the export folder (it contains result.json) into data/telegram/. Then run pnpm ingest:telegram --primary-user-name="<your Telegram name>".',
+      placement: 'Keep the complete export folder under data/telegram/ and run pnpm ingest:telegram. For multiple exports, select one per run with --source-dir.',
     },
     ingest: {
       command: 'pnpm ingest:telegram',

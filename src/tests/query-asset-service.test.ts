@@ -157,4 +157,9 @@ void test('asset service hides assets whose source or every linking record is lo
   const unreferenced = createAssetService({ prisma: createPrismaStub(imageAsset({ versionAssets: [] }), join(scratch.directory, 'vault')) });
 
   assert.equal((await unreferenced({ assetId: ASSET_ID, exclude: { collectionIds: [COLLECTION_ID] } })).variant, 'original');
+
+  const chatOrphan = createAssetService({ prisma: createPrismaStub(
+    imageAsset({ source: { id: SOURCE_ID, key: 'telegram' }, versionAssets: [] }), join(scratch.directory, 'vault')
+  ) });
+  await assert.rejects(chatOrphan({ assetId: ASSET_ID, exclude: { collectionIds: [COLLECTION_ID] } }), AssetNotVisibleError);
 });

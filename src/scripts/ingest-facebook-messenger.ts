@@ -3,6 +3,7 @@ import { join } from 'path';
 
 import { getTargetParameterRegistry } from '../config/parameter-registry';
 import { parseCliArgs, readStringArg } from '../ingestion/core/cli';
+import { createTelegramIngestor } from '../ingestion/telegram/ingester';
 import { appleMessagesIngestor } from '../ingestion/apple-messages/ingester';
 import { whatsAppBackupIngestor } from '../ingestion/whatsapp/ingester';
 import { findSnapshot } from '../ingestion/whatsapp/snapshot';
@@ -75,8 +76,9 @@ const main = async (): Promise<void> => {
 
   const ingestionConfig: FacebookMessengerIngestionConfig = {
     sourceDirectoryPath,
+    chatLocalTimezone,
     chatExport:
-      chatExportFormat === undefined || chatExportFormat === 'apple_messages'
+      chatExportFormat !== 'whatsapp'
         ? undefined
         : { format: chatExportFormat, localTimezone: chatLocalTimezone },
     messengerMetadataArchivePath,
@@ -119,12 +121,17 @@ const main = async (): Promise<void> => {
 
 const selectChatIngestor = (format: ChatExportFormat | undefined, directory: string) => {
   if (format === undefined) return facebookMessengerIngestor;
+  if (format === 'telegram') return createTelegramIngestor(() => new PrismaClient());
   if (format === 'apple_messages') return appleMessagesIngestor;
-  if (format === 'whatsapp' && findSnapshot(directory)) return whatsAppBackupIngestor;
+  if (findSnapshot(directory)) return whatsAppBackupIngestor;
   return createChatExportIngestor(format);
 };
 
 const printHelp = (format: string): void => {
+  if (format === 'telegram') {
+    process.stdout.write('Usage: pnpm ingest:telegram [--source-dir=<Desktop JSON export or result.json>] [--chat-local-timezone=<IANA timezone>] [--dry-run]\n');
+    return;
+  }
   if (format === 'apple_messages') {
     process.stdout.write('Usage: pnpm ingest:apple-messages [--source-dir=<snapshot or copied chat.db>] [--primary-user-name=<name>] [--dry-run]\nRun pnpm export:apple-messages to snapshot a synced Mac library.\n');
     return;

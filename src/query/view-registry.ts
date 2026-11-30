@@ -135,7 +135,7 @@ const RECORD_VIEW_MAPPINGS: readonly RecordViewMapping[] = [
       },
     },
   },
-  ...['apple_messages_chat_transcript', 'whatsapp_chat_transcript'].map((recordTypeKey): RecordViewMapping => ({
+  ...['apple_messages_chat_transcript', 'whatsapp_chat_transcript', 'telegram_chat_transcript'].map((recordTypeKey): RecordViewMapping => ({
     recordTypeKey,
     views: {
       canonical: { chunkTypeKey: 'message_window', fallback: 'bodyText' },

@@ -1,7 +1,6 @@
 import { sha256Hex } from '../shared/hash';
 import { MessengerConversation, ParsedConversationFile } from '../facebook-messenger/types';
 
-import { loadTelegramConversations } from './telegram';
 import { ChatExportConversation, MessengerAdaptedChatFormat, ChatExportLoadOptions } from './types';
 import { loadWhatsAppConversations } from './whatsapp';
 
@@ -11,7 +10,6 @@ const LOADERS: Readonly<
   Record<MessengerAdaptedChatFormat, (options: ChatExportLoadOptions) => Promise<readonly ChatExportConversation[]>>
 > = {
   whatsapp: loadWhatsAppConversations,
-  telegram: loadTelegramConversations,
 };
 
 // The Messenger pipeline keys threads by a numeric id at the end of the thread

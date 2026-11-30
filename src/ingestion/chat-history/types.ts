@@ -28,4 +28,5 @@ export interface ChatSource {
   readonly transcript: string;
   readonly eventTypes: readonly string[];
   readonly normalizationVersion: string;
+  readonly compareSameTimeEvents?: (leftId: string, rightId: string) => number;
 }

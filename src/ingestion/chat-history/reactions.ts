@@ -9,6 +9,7 @@ export interface ChatReaction {
   readonly at: string | null;
   readonly part?: string;
   readonly eventId?: string;
+  readonly unattributedCount?: number;
 }
 
 export interface EffectiveReaction extends ChatReaction {
@@ -26,7 +27,16 @@ export interface ReactionTarget {
   readonly locator: string;
   readonly parts: readonly string[];
   readonly retainedEvents?: readonly ChatReaction[];
-  readonly coverage: 'list' | 'omitted' | 'unavailable' | 'redacted' | 'linked' | 'events';
+  readonly coverage:
+    | 'list'
+    | 'omitted'
+    | 'unavailable'
+    | 'redacted'
+    | 'linked'
+    | 'events'
+    | 'counts';
+  readonly unresolvedChoicePrefix?: string;
+  readonly partialActorLists?: readonly string[];
   readonly reactions: readonly ChatReaction[];
 }
 
@@ -72,6 +82,19 @@ export function resolveReactions(
     target.coverage === 'unavailable' ||
     !target.parts.length ||
     previous.parts.some((p) => !target.parts.includes(p));
+  if (target.coverage === 'counts' && !unavailable) {
+    // A group total reports which choices exist. A bounded recent-actor list can omit earlier participants.
+    const partial = new Set(target.partialActorLists);
+    const retained = previous.effective.filter(
+      (old) =>
+        ((old.actorKey && partial.has(old.emoji)) ||
+          (target.unresolvedChoicePrefix &&
+            old.emoji.startsWith(target.unresolvedChoicePrefix) &&
+            !observed.some((current) => current.emoji === old.emoji))) &&
+        !observed.some((current) => sameChoice(old, current))
+    );
+    return [...observed, ...retained.map((old) => ({ ...old, status: 'retained' as const }))];
+  }
   // Match a multiset so identical emoji from several unnamed actors keep their multiplicity.
   const unmatched = [...previous.effective];
   const enriched = observed.map((entry): EffectiveReaction => {

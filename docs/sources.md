@@ -19,7 +19,7 @@ Status: `implemented` sources import from their export; `needs-external-tool` so
 | `apple_voice_memos` | Apple Voice Memos | implemented | `pnpm ingest:apple-voice-memos` | data/apple-voice-memos/CloudRecordings.db with the original audio alongside it | [docs/sources/apple-voice-memos/apple-voice-memos.md](../docs/sources/apple-voice-memos/apple-voice-memos.md) |
 | `personal_recordings` | Personal Voice Recordings | needs-external-tool | `pnpm ingest:recordings` | data/recordings/transcripts/<YYYY-MM-DD>/<HH-MM-SS>.transcript.json | [docs/sources/recordings/recordings.md](../docs/sources/recordings/recordings.md) |
 | `whatsapp` | WhatsApp | implemented | `pnpm ingest:whatsapp` | The exporter writes under $DATA_DIR/whatsapp/ios. Run pnpm ingest:whatsapp. To select a separate text export, pass --source-dir=<transcript folder>. | [docs/sources/whatsapp/whatsapp.md](../docs/sources/whatsapp/whatsapp.md), [docs/sources/whatsapp/export-options.md](../docs/sources/whatsapp/export-options.md) |
-| `telegram` | Telegram | implemented | `pnpm ingest:telegram` | Move the export folder (it contains result.json) into data/telegram/. Then run pnpm ingest:telegram --primary-user-name="<your Telegram name>". | [docs/sources/telegram/telegram.md](../docs/sources/telegram/telegram.md), [docs/sources/telegram/export-options.md](../docs/sources/telegram/export-options.md) |
+| `telegram` | Telegram | implemented | `pnpm ingest:telegram` | Keep the complete export folder under data/telegram/ and run pnpm ingest:telegram. For multiple exports, select one per run with --source-dir. | [docs/sources/telegram/telegram.md](../docs/sources/telegram/telegram.md), [docs/sources/telegram/export-options.md](../docs/sources/telegram/export-options.md) |
 | `signal` | Signal | export-only | — | Keep the raw export unchanged in data/signal/ so a future ingester can read it. | [docs/sources/signal/export-options.md](../docs/sources/signal/export-options.md) |
 | `apple_messages` | Apple Messages | implemented | `pnpm ingest:apple-messages` | Run pnpm ingest:apple-messages. The exporter writes under $DATA_DIR/apple-messages/. Select a particular snapshot or copied chat.db with --source-dir. | [docs/sources/apple-messages/apple-messages.md](../docs/sources/apple-messages/apple-messages.md), [docs/sources/apple-messages/export-options.md](../docs/sources/apple-messages/export-options.md) |
 | `discord` | Discord | export-only | — | Keep the raw export unchanged in data/discord/ so a future ingester can read it. | [docs/sources/discord/export-options.md](../docs/sources/discord/export-options.md) |
@@ -164,12 +164,12 @@ Create a local iPhone backup with Apple Devices on Windows or Finder on Mac, or 
 
 Telegram Desktop → Settings → Advanced → Export Telegram data, in JSON format.
 
-1. Open Telegram Desktop (not the phone app) → Settings → Advanced → Export Telegram data.
-2. Tick the chat types to include, untick media, and choose "Machine-readable JSON".
-3. Start the export; Telegram may ask to confirm it from another device first.
+1. Open Telegram Desktop (Telegram Lite in the Mac App Store) → Settings → Advanced → Export Telegram data.
+2. Select the chat and media types, size limit and "Machine-readable JSON". Include account information to identify your outgoing messages.
+3. Start the export. If Telegram applies a 24-hour delay, return to the same app and confirm the export when it is ready.
 
 - Arrival: Usually minutes; a first export request can be delayed 24 hours for security.
-- Placement: Move the export folder (it contains result.json) into data/telegram/. Then run pnpm ingest:telegram --primary-user-name="<your Telegram name>".
+- Placement: Keep the complete export folder under data/telegram/ and run pnpm ingest:telegram. For multiple exports, select one per run with --source-dir.
 - Ingest: `pnpm ingest:telegram` (parameters: target `messenger_ingest` in docs/configuration.md)
 
 ### Signal (`signal`)

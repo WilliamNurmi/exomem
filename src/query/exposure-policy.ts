@@ -2,6 +2,9 @@ import { readFileSync, statSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { z } from 'zod';
 
+import type { PrismaClient } from '@prisma/client';
+import { legacyThreadId } from '../ingestion/telegram/legacy';
+import { activeCollectionWhere } from './soft-delete';
 import { REMOTE_FEEDBACK_NOTE } from './dogfooding';
 import {
   CapabilitiesResponse,
@@ -158,6 +161,52 @@ export const toVisibilityExclusions = (
   sourceKeys: listLocalOnlySourceKeys(policy),
   collectionIds: listLocalOnlyCollectionIds(policy),
 });
+
+// The old Telegram adapter keyed threads by a bare number. One such restriction can
+// cover multiple native peer namespaces, including collections created before migration.
+export async function inheritTelegramCollectionVisibility(
+  prisma: PrismaClient,
+  policy: RemoteExposurePolicy
+) {
+  const hidden = listLocalOnlyCollectionIds(policy);
+  if (!hidden.length || listLocalOnlySourceKeys(policy).includes('telegram')) return policy;
+  const legacy = await prisma.collection.findMany({
+    where: {
+      AND: [activeCollectionWhere(), { id: { in: [...hidden] }, source: { key: 'telegram' } }],
+    },
+    select: { collectionTypeKey: true, externalId: true, metadata: true },
+  });
+  const keys = new Set(
+    legacy.flatMap((c) => {
+      if (c.collectionTypeKey === 'messenger_thread' && c.externalId) return [c.externalId];
+      const meta = c.metadata;
+      return meta &&
+        typeof meta === 'object' &&
+        !Array.isArray(meta) &&
+        typeof meta.legacy_thread_id === 'string'
+        ? [meta.legacy_thread_id]
+        : [];
+    })
+  );
+  if (!keys.size) return policy;
+  const peers = await prisma.collection.findMany({
+    where: {
+      AND: [
+        activeCollectionWhere(),
+        { source: { key: 'telegram' }, collectionTypeKey: 'telegram_chat' },
+      ],
+    },
+    select: { id: true, externalId: true },
+  });
+  const inherited = peers.filter((c) => c.externalId && keys.has(legacyThreadId(c.externalId)));
+  return {
+    ...policy,
+    collections: {
+      ...policy.collections,
+      ...Object.fromEntries(inherited.map((c) => [c.id, { remote: false }])),
+    },
+  };
+}
 
 export const createExposureScopedQueryServices = (
   services: ExomemQueryServices,

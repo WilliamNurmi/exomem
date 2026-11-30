@@ -1240,6 +1240,7 @@ const resolveWindowKey = (
   }
 
   const messengerLike =
+    row.recordTypeKey === 'telegram_chat_transcript' ||
     row.recordTypeKey === 'whatsapp_chat_transcript' ||
     row.recordTypeKey === 'messenger_thread_transcript' ||
     row.recordTypeKey === 'messenger_message' ||
@@ -1274,6 +1275,7 @@ export const resolveOrientingLabel = (input: {
 }): string | undefined => {
   const normalizedWindowKey = normalizeString(input.windowKey);
   const hasMessengerLabel =
+    input.recordTypeKey === 'telegram_chat_transcript' ||
     input.recordTypeKey === 'whatsapp_chat_transcript' ||
     input.recordTypeKey === 'messenger_thread_transcript' ||
     input.recordTypeKey === 'messenger_message' ||

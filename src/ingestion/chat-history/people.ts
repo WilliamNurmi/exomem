@@ -19,7 +19,8 @@ export const resolveChatPeople = async (
   sourceId: string,
   history: ChatHistory,
   ownerName: string | undefined,
-  dryRun: boolean
+  dryRun: boolean,
+  keepStoredNames = false
 ) => {
   const existing = await prisma.personIdentity.findMany({
     where: { sourceId },
@@ -44,7 +45,10 @@ export const resolveChatPeople = async (
     const genericLabel = isUnavailableAccountLabel(name);
     if (
       stored &&
-      (stored.displayName === name || name === handle || (genericLabel && stored.displayName))
+      (keepStoredNames ||
+        stored.displayName === name ||
+        name === handle ||
+        (genericLabel && stored.displayName))
     )
       return;
     const data = { displayName: name, username: handle === source.owner ? null : handle };
@@ -96,18 +100,24 @@ export const writeChatParticipants = async (
     await p;
     await prisma.collectionMember.createMany({ data: [...batch], skipDuplicates: true });
   }, Promise.resolve());
-  const authors = history.events.flatMap((event) => {
-    const recordId =
-      result.recordIdByIdentityKey[
-        syncRecordIdentityKey({ recordTypeKey: event.kind, externalId: event.id })
-      ];
-    const person = event.sender ? identities.get(event.sender) : undefined;
-    return recordId && person
-      ? [{ recordId, personId: person.personId, personIdentityId: person.id, roleKey: 'author' }]
-      : [];
-  });
-  await splitIntoBatches(authors, batchSize).reduce(async (p, batch) => {
-    await p;
-    await prisma.recordParticipant.createMany({ data: [...batch], skipDuplicates: true });
-  }, Promise.resolve());
+  const recordIds = history.events
+    .map(
+      (event) =>
+        result.recordIdByIdentityKey[
+          syncRecordIdentityKey({ recordTypeKey: event.kind, externalId: event.id })
+        ]
+    )
+    .filter((id): id is string => Boolean(id));
+  // A migration or sender correction may change the identity and the person independently.
+  for (const batch of splitIntoBatches(recordIds, batchSize)) {
+    await prisma.$executeRaw`WITH authors AS (
+      SELECT id,author_person_id,author_identity_id FROM records WHERE id=ANY(${[...batch]}::uuid[])
+    ), retired AS (
+      DELETE FROM record_participants p USING authors a WHERE a.id=p.record_id AND p.role_key='author'
+      AND p.person_id IS DISTINCT FROM a.author_person_id
+    ) INSERT INTO record_participants(id,record_id,person_id,person_identity_id,role_key,updated_at)
+      SELECT gen_random_uuid(),id,author_person_id,author_identity_id,'author',now() FROM authors WHERE author_person_id IS NOT NULL
+      ON CONFLICT(record_id,person_id,role_key) DO UPDATE SET person_identity_id=excluded.person_identity_id,updated_at=now()
+      WHERE record_participants.person_identity_id IS DISTINCT FROM excluded.person_identity_id`;
+  }
 };

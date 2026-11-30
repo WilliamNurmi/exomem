@@ -61,7 +61,9 @@ const renderReactions = (
     ...summary.items.map((r) =>
       [
         r.emoji,
-        r.actor ?? 'Unknown actor',
+        r.unattributedCount !== undefined
+          ? String(r.unattributedCount) + ' unattributed'
+          : (r.actor ?? 'Unknown actor'),
         r.at,
         r.status === 'retained' ? '(retained from an earlier export)' : null,
       ]

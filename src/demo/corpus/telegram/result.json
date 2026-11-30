@@ -1,6 +1,6 @@
 {
   "about": "Synthetic Telegram Desktop export for the Exomem demo workspace.",
-  "personal_information": { "first_name": "Robin", "last_name": "Halden" },
+  "personal_information": { "user_id": 1000, "first_name": "Robin", "last_name": "Halden" },
   "chats": {
     "about": "This page lists all chats from this export.",
     "list": [

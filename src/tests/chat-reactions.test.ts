@@ -334,3 +334,46 @@ void test('an author losing message contents protects their reactions only in th
     await scratch.drop();
   }
 });
+
+void test('count snapshots retire absent choices only on comparable targets', () => {
+  const empty = { ...target, coverage: 'counts' as const, reactions: [] };
+  assert.deepEqual(resolveReactions(empty, previous, new Set(), 'second'), []);
+  assert.deepEqual(
+    resolveReactions({ ...empty, parts: [] }, previous, new Set(), 'second'),
+    previous.effective.map((reaction) => ({ ...reaction, status: 'retained' }))
+  );
+});
+
+void test('an unresolved custom choice preserves earlier custom evidence while retiring absent ordinary and paid choices', () => {
+  const prior = {
+    ...target,
+    reactions: [like, { ...like, emoji: 'paid' }, { ...like, emoji: 'custom_emoji:1001' }],
+  };
+  const next: ReactionTarget = {
+    ...target,
+    coverage: 'counts',
+    unresolvedChoicePrefix: 'custom_emoji:',
+    reactions: [
+      {
+        ...like,
+        actor: null,
+        actorKey: null,
+        emoji: 'custom_emoji:unresolved:example',
+        unattributedCount: 2,
+      },
+    ],
+  };
+  const current = resolveReactions(
+    next,
+    { parts: target.parts, effective: resolveReactions(prior, undefined, new Set(), 'first') },
+    new Set(),
+    'second'
+  );
+  assert.deepEqual(
+    current.map((r) => [r.emoji, r.status]),
+    [
+      ['custom_emoji:unresolved:example', 'observed'],
+      ['custom_emoji:1001', 'retained'],
+    ]
+  );
+});

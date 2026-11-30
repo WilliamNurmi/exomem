@@ -43,7 +43,7 @@ To do it by hand, follow [Quick Start](#quick-start-fresh-clone-compose-local) b
 
 ## What works today
 
-- **Sources**: importers for Facebook Messenger, Instagram direct messages, Twitter/X, Roam Research, Obsidian (incremental vault sync), WhatsApp (local iPhone backups and individual chat exports), and Apple Messages (macOS snapshots with media), plus MVP importers for Telegram, Apple Notes and Notion.
+- **Sources**: importers for Facebook Messenger, Instagram direct messages, Twitter/X, Roam Research, Obsidian (incremental vault sync), WhatsApp (local iPhone backups and individual chat exports), Apple Messages (macOS snapshots with media), and Telegram Desktop JSON, plus MVP importers for Apple Notes and Notion.
   - Apple Voice Memos imports original audio and Apple transcripts from a synced Mac library. An optional on-device Apple Dictation helper can fill in missing transcripts (`docs/sources/apple-voice-memos/apple-voice-memos.md`).
   - Other voice recordings can be imported from external transcript artifacts (`docs/sources/recordings/recordings.md`).
   - Exports are stored as-is, then normalised into versioned record records, chunked and embedded.
@@ -98,9 +98,7 @@ A roughly prioritised list of what is done and what comes next.
 - [~] Apple Notes, MVP importer for Markdown exports (`pnpm ingest:apple-notes`), dogfooding and possible reading the Notes database directly still open
 - [~] Notion: MVP importer for the Markdown & CSV export (`pnpm ingest:notion`), dogfooding, database CSVs and the API still todo
 - [ ] Discord
-- [ ] Telegram
-  - MVP importer for the Telegram Desktop JSON export (`pnpm ingest:telegram`)
-  - Proper full account import with media and tests still open
+- [x] Telegram Desktop JSON exports with chat history, replies, reaction summaries and local media (`pnpm ingest:telegram`)
 - [~] WhatsApp (`pnpm ingest:whatsapp`, `docs/sources/whatsapp/whatsapp.md`) from
   - [x] in-app chat text exports
   - [x] local iPhone backup export and ingestion, plus iOS and Android text exports
